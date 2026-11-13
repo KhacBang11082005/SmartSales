@@ -12,7 +12,11 @@ import {
     Camera,
     Tablet,
     Watch,
-    Package
+    Package,
+    Sparkles,
+    ShieldCheck,
+    Truck,
+    Flame
 } from "lucide-react";
 
 import "./Home.css";
@@ -440,6 +444,26 @@ function Home() {
 
 
     /* =====================================================
+       SẢN PHẨM HIỂN THỊ TRÊN BANNER
+
+       Ưu tiên 3 sản phẩm bán chạy có ảnh.
+       Chưa có dữ liệu bán chạy thì lấy 3 sản phẩm
+       giá cao nhất (thường là sản phẩm nổi bật).
+    ===================================================== */
+
+    const hasImage = (product) =>
+        Boolean(product.imageUrl || product.image_url);
+
+    const heroProducts = (
+        bestSellingProducts.filter(hasImage).length >= 3
+            ? bestSellingProducts.filter(hasImage)
+            : [...products]
+                .filter(hasImage)
+                .sort((a, b) => Number(b.price) - Number(a.price))
+    ).slice(0, 3);
+
+
+    /* =====================================================
        BẮT ĐẦU KÉO DANH MỤC
     ===================================================== */
 
@@ -578,9 +602,12 @@ function Home() {
 
             <section className="hero">
 
+                <div className="hero-grid-pattern" aria-hidden="true" />
+
                 <div className="hero-content">
 
                     <span className="hero-label">
+                        <Sparkles size={14} />
                         SMART SHOPPING
                     </span>
 
@@ -599,25 +626,128 @@ function Home() {
 
                     <p>
 
-                        Khám phá những sản phẩm chất lượng
+                        Khám phá những sản phẩm công nghệ chất lượng
                         với trải nghiệm mua sắm hiện đại,
                         nhanh chóng và thuận tiện.
 
                     </p>
 
 
-                    <Link
-                        to="/products"
-                        className="hero-button"
-                    >
+                    <div className="hero-actions">
 
-                        Mua sắm ngay
+                        <Link
+                            to="/products"
+                            className="hero-button"
+                        >
 
-                        <ArrowRight size={20} />
+                            Mua sắm ngay
 
-                    </Link>
+                            <ArrowRight size={20} />
+
+                        </Link>
+
+
+                        <a
+                            href="#home-categories"
+                            className="hero-button-ghost"
+                        >
+                            Xem danh mục
+                        </a>
+
+                    </div>
+
+
+                    <ul className="hero-features">
+
+                        <li>
+                            <ShieldCheck size={18} />
+                            Hàng chính hãng
+                        </li>
+
+                        <li>
+                            <Truck size={18} />
+                            Giao hàng nhanh
+                        </li>
+
+                        <li>
+                            <Headphones size={18} />
+                            Tư vấn tận tình
+                        </li>
+
+                    </ul>
+
+
+                    {products.length > 0 && (
+
+                        <div className="hero-stats">
+
+                            <div>
+                                <strong>{products.length}+</strong>
+                                <span>Sản phẩm</span>
+                            </div>
+
+                            <div>
+                                <strong>{categories.length}</strong>
+                                <span>Danh mục</span>
+                            </div>
+
+                        </div>
+
+                    )}
 
                 </div>
+
+
+                {/* SẢN PHẨM NỔI BẬT BÊN PHẢI */}
+
+                {heroProducts.length > 0 && (
+
+                    <div className="hero-showcase">
+
+                        {heroProducts.map((product, index) => (
+
+                            <Link
+                                key={product.id}
+                                to={`/products/${product.id}`}
+                                className={`hero-card hero-card-${index + 1}`}
+                            >
+
+                                {index === 0 && (
+                                    <span className="hero-card-badge">
+                                        <Flame size={13} />
+                                        {bestSellingProducts.length > 0
+                                            ? "Bán chạy"
+                                            : "Nổi bật"}
+                                    </span>
+                                )}
+
+                                <div className="hero-card-image">
+                                    <img
+                                        src={getImageUrl(
+                                            product.imageUrl ||
+                                            product.image_url
+                                        )}
+                                        alt={product.name}
+                                    />
+                                </div>
+
+                                <div className="hero-card-info">
+                                    <span className="hero-card-name">
+                                        {product.name}
+                                    </span>
+
+                                    <span className="hero-card-price">
+                                        {formatPrice(product.price)}
+                                    </span>
+                                </div>
+
+                            </Link>
+
+                        ))}
+
+                    </div>
+
+                )}
 
             </section>
 
@@ -626,7 +756,10 @@ function Home() {
                 CATEGORY
             ================================================= */}
 
-            <section className="category-section">
+            <section
+                className="category-section"
+                id="home-categories"
+            >
 
                 <div className="section-header">
 
