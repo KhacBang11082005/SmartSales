@@ -1,6 +1,7 @@
 package com.smartsales.config;
 
 import com.smartsales.security.JwtAuthenticationFilter;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -88,6 +89,21 @@ public class SecurityConfig {
                                 .requestMatchers(
                                         HttpMethod.OPTIONS,
                                         "/**"
+                                )
+                                .permitAll()
+
+
+                                // =================================================
+                                // ASYNC / ERROR DISPATCH
+                                //
+                                // Stream AI (StreamingResponseBody) hoàn tất trong
+                                // một async dispatch. Request gốc đã được kiểm tra
+                                // quyền (JWT + @PreAuthorize) nên cho qua.
+                                // =================================================
+
+                                .dispatcherTypeMatchers(
+                                        DispatcherType.ASYNC,
+                                        DispatcherType.ERROR
                                 )
                                 .permitAll()
 

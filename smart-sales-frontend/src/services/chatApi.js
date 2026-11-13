@@ -219,3 +219,89 @@ export const askSmartSalesAI = async (message) => {
 };
 
 
+// =========================================================
+// AI TƯ VẤN DẠNG STREAM (chữ hiện dần như ChatGPT)
+//
+// onToken(text): được gọi mỗi khi AI sinh thêm một đoạn chữ.
+// Trả về toàn bộ câu trả lời khi AI trả lời xong.
+//
+// Dùng fetch thay vì axios vì axios trên trình duyệt
+// không đọc được dữ liệu trả về từng phần.
+// =========================================================
+
+export const askSmartSalesAIStream = async (
+    message,
+    onToken,
+    signal
+) => {
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(
+        `${api.defaults.baseURL}/ai/chat/stream`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                ...(token
+                    ? { Authorization: `Bearer ${token}` }
+                    : {})
+            },
+            body: JSON.stringify({ message }),
+            signal
+        }
+    );
+
+    if (!response.ok || !response.body) {
+        let errorMessage = "AI chưa thể trả lời. Vui lòng thử lại sau.";
+
+        try {
+            const data = await response.json();
+            errorMessage = data?.message || errorMessage;
+        } catch {
+            // Không đọc được nội dung lỗi.
+        }
+
+        throw new Error(errorMessage);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+
+    let buffer = "";
+    let fullText = "";
+
+    const handleLine = (line) => {
+        if (!line.trim()) return;
+
+        const data = JSON.parse(line);
+
+        if (data.error) {
+            throw new Error(data.error);
+        }
+
+        if (data.t) {
+            fullText += data.t;
+            onToken?.(data.t);
+        }
+    };
+
+    while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+
+        lines.forEach(handleLine);
+    }
+
+    buffer += decoder.decode();
+    handleLine(buffer);
+
+    return fullText;
+};
+
+

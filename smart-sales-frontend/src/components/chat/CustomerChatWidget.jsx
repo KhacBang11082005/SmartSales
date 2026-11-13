@@ -17,7 +17,7 @@ import {
     getMessages,
     sendMessage,
     closeConversation,
-    askSmartSalesAI
+    askSmartSalesAIStream
 } from "../../services/chatApi";
 
 import "./CustomerChatWidget.css";
@@ -220,6 +220,33 @@ function CustomerChatWidget() {
         };
     }, [open, user?.id, loadCurrentConversation]);
 
+    // Cuộc chat với nhân viên đã kết thúc (nhân viên đóng):
+    // quay về AI để khách vẫn tiếp tục chat được.
+    const handleStaffConversationEnded = useCallback(() => {
+        setConversation((previous) =>
+            previous
+                ? { ...previous, status: "CLOSED" }
+                : null
+        );
+        setMessages([]);
+        setChatMode("AI");
+        setError(
+            "Nhân viên đã kết thúc cuộc trò chuyện. Bạn có thể tiếp tục hỏi trợ lý AI hoặc nhắn “Tôi muốn gặp nhân viên” để được hỗ trợ lại."
+        );
+    }, []);
+
+    // Cập nhật trạng thái cuộc chat (WAITING -> ACTIVE -> CLOSED).
+    const refreshConversationStatus = useCallback(async (conversationId) => {
+        const data = await getCurrentConversation();
+
+        if (!data?.id || data.id !== conversationId || data.status === "CLOSED") {
+            handleStaffConversationEnded();
+            return;
+        }
+
+        setConversation(data);
+    }, [handleStaffConversationEnded]);
+
     // Polling tin nhắn nhân viên mỗi 2 giây.
     useEffect(() => {
         if (
@@ -235,10 +262,10 @@ function CustomerChatWidget() {
 
         const interval = setInterval(() => {
             if (isActive) {
-                void loadMessages(
-                    conversation.id,
-                    false
-                ).catch((err) => {
+                void Promise.all([
+                    loadMessages(conversation.id, false),
+                    refreshConversationStatus(conversation.id)
+                ]).catch((err) => {
                     console.error(
                         "Lỗi cập nhật tin nhắn:",
                         err
@@ -256,7 +283,8 @@ function CustomerChatWidget() {
         chatMode,
         conversation?.id,
         conversation?.status,
-        loadMessages
+        loadMessages,
+        refreshConversationStatus
     ]);
 
     // Gửi câu hỏi cho AI.
@@ -284,24 +312,47 @@ function CustomerChatWidget() {
         setSending(true);
         setError("");
 
-        try {
-            const data = await askSmartSalesAI(content);
+        const aiMessageId = `ai-${Date.now()}`;
+        let hasAiMessage = false;
 
-            if (!data?.reply) {
+        try {
+            // Chữ hiện dần: mỗi đoạn AI sinh ra được nối vào tin nhắn.
+            const reply = await askSmartSalesAIStream(
+                content,
+                (token) => {
+                    if (!hasAiMessage) {
+                        hasAiMessage = true;
+
+                        setAiMessages((previous) => [
+                            ...previous,
+                            {
+                                id: aiMessageId,
+                                content: token,
+                                sentAt: new Date().toISOString(),
+                                sender: "ai"
+                            }
+                        ]);
+                        return;
+                    }
+
+                    setAiMessages((previous) =>
+                        previous.map((message) =>
+                            message.id === aiMessageId
+                                ? {
+                                    ...message,
+                                    content: message.content + token
+                                }
+                                : message
+                        )
+                    );
+                }
+            );
+
+            if (!reply?.trim()) {
                 throw new Error(
                     "AI không trả về nội dung phản hồi."
                 );
             }
-
-            setAiMessages((previous) => [
-                ...previous,
-                {
-                    id: `ai-${Date.now()}`,
-                    content: data.reply,
-                    sentAt: new Date().toISOString(),
-                    sender: "ai"
-                }
-            ]);
         } catch (err) {
             console.error(
                 "Không thể gửi tin nhắn cho AI:",
@@ -309,17 +360,21 @@ function CustomerChatWidget() {
             );
 
             setError(
-                err?.response?.data?.message ||
+                err?.message ||
                 "AI chưa thể trả lời. Vui lòng thử lại sau."
             );
 
-            setMessageInput(content);
+            // AI đã trả lời được một phần thì giữ lại,
+            // chưa trả lời được gì thì cho khách gửi lại.
+            if (!hasAiMessage) {
+                setMessageInput(content);
 
-            setAiMessages((previous) =>
-                previous.filter(
-                    (message) => message.id !== userMessage.id
-                )
-            );
+                setAiMessages((previous) =>
+                    previous.filter(
+                        (message) => message.id !== userMessage.id
+                    )
+                );
+            }
         } finally {
             setSending(false);
         }
@@ -346,17 +401,13 @@ function CustomerChatWidget() {
             ) {
                 const productId = getProductIdFromUrl();
 
+                // Không gửi câu yêu cầu gặp nhân viên thành tin nhắn.
                 currentConversation = await createConversation(
                     productId,
-                    content
+                    ""
                 );
 
                 setConversation(currentConversation);
-            } else {
-                await sendMessage(
-                    currentConversation.id,
-                    content
-                );
             }
 
             setChatMode("STAFF");
@@ -430,6 +481,15 @@ function CustomerChatWidget() {
                     "Không thể gửi tin nhắn:",
                     err
                 );
+
+                // Nhân viên đã đóng chat: quay về AI, giữ lại nội dung.
+                if (
+                    String(err?.response?.data?.message || "")
+                        .includes("đã kết thúc")
+                ) {
+                    handleStaffConversationEnded();
+                    return;
+                }
 
                 setError(
                     err?.response?.data?.message ||
@@ -519,6 +579,15 @@ function CustomerChatWidget() {
         );
     };
 
+    // Đang chờ nhân viên tiếp nhận: chưa ACTIVE và nhân viên
+    // chưa gửi tin nhắn nào (lời chào tự động khi nhận chat).
+    const isWaitingForStaff =
+        chatMode === "STAFF" &&
+        Boolean(conversation?.id) &&
+        conversation.status !== "CLOSED" &&
+        conversation.status !== "ACTIVE" &&
+        !messages.some((message) => !isCustomerMessage(message));
+
     return (
         <div
             ref={chatRef}
@@ -594,8 +663,9 @@ function CustomerChatWidget() {
                                 </div>
                             )}
 
-                        {visibleMessages.length === 0 &&
-                            !(chatMode === "STAFF" && loading) && (
+                        {(isWaitingForStaff ||
+                            (visibleMessages.length === 0 &&
+                                !(chatMode === "STAFF" && loading))) && (
                                 <div className="customer-chat-welcome">
                                     <div className="customer-chat-welcome-icon">
                                         {chatMode === "AI" ? (
@@ -629,6 +699,22 @@ function CustomerChatWidget() {
                                                         sử dụng chức năng chat.
                                                     </p>
                                                 )}
+                                            </>
+                                        ) : isWaitingForStaff ? (
+                                            <>
+                                                <p>
+                                                    Yêu cầu hỗ trợ của bạn đã
+                                                    được gửi đến nhân viên
+                                                    SmartSales.
+                                                </p>
+
+                                                <p>
+                                                    Bạn vui lòng chờ trong giây
+                                                    lát, nhân viên sẽ tiếp nhận
+                                                    và trả lời ngay. Trong lúc
+                                                    chờ, bạn có thể nhắn trước
+                                                    nội dung cần hỗ trợ.
+                                                </p>
                                             </>
                                         ) : (
                                             <p>
@@ -683,7 +769,9 @@ function CustomerChatWidget() {
                             );
                         })}
 
-                        {chatMode === "AI" && sending && (
+                        {chatMode === "AI" &&
+                            sending &&
+                            aiMessages[aiMessages.length - 1]?.sender !== "ai" && (
                             <div className="customer-chat-message staff">
                                 <div>
                                     <div className="customer-chat-sender-label">
