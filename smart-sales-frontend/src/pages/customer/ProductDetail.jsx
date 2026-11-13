@@ -1240,13 +1240,50 @@ function ProductDetail() {
                     </h1>
 
 
-                    <div className="detail-rating">
+                    <div
+                        className="detail-rating"
+                        onClick={() =>
+                            document
+                                .querySelector(".product-reviews-section")
+                                ?.scrollIntoView({ behavior: "smooth" })
+                        }
+                        title="Xem đánh giá sản phẩm"
+                    >
 
-                        ⭐ 4.8
+                        {(reviewSummary.reviewCount || 0) > 0 ? (
+                            <>
+                                <strong className="detail-rating-number">
+                                    {Number(
+                                        reviewSummary.averageRating || 0
+                                    ).toFixed(1)}
+                                </strong>
 
-                        <span>
-                            128 đánh giá
-                        </span>
+                                <div className="review-stars">
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                        <span
+                                            key={star}
+                                            className={
+                                                star <= Math.round(
+                                                    reviewSummary.averageRating || 0
+                                                )
+                                                    ? "star active"
+                                                    : "star"
+                                            }
+                                        >
+                                            ★
+                                        </span>
+                                    ))}
+                                </div>
+
+                                <span>
+                                    {reviewSummary.reviewCount} đánh giá
+                                </span>
+                            </>
+                        ) : (
+                            <span>
+                                Chưa có đánh giá
+                            </span>
+                        )}
 
                     </div>
 
