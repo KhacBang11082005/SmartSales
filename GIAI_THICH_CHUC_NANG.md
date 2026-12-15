@@ -129,8 +129,33 @@ Cart (chọn SP) ──► Checkout
 
 **Phương thức thanh toán**
 - `COD`: thanh toán khi nhận hàng (mặc định).
-- `BANKING`: chuyển khoản. Giao diện ghi rõ là "sẽ được tích hợp ở bước sau".
-- Lưu ý: `paymentMethod` hiện **chỉ có ở giao diện**, chưa được gửi lên backend và chưa được lưu vào đơn hàng.
+- `MOMO`: ví MoMo (quét QR / app MoMo).
+- `MOMO_ATM`: thẻ ATM nội địa / Internet Banking của các ngân hàng Việt Nam, qua cổng MoMo (Napas).
+- `VNPAY`: VNPay-QR bằng app ngân hàng, thẻ ATM, thẻ quốc tế. Chỉ hiện khi đã điền `vnpay.tmn-code` và `vnpay.hash-secret`.
+- `paymentMethod` được gửi lên `POST /api/orders` và lưu vào bảng `payments` (1 đơn = 1 payment).
+- Thanh toán online: sau khi tạo đơn, frontend gọi `POST /api/payments/orders/{id}/pay` để lấy `payUrl` rồi chuyển khách sang cổng.
+  Cổng chuyển khách về `/payment/momo-return` hoặc `/payment/vnpay-return`. Trang này gửi tham số về backend để **xác thực chữ ký HMAC** rồi cập nhật `PAID` / `FAILED`.
+- Chưa thanh toán xong thì khách có thể bấm "Thanh toán ngay" ở trang chi tiết đơn hàng (đổi được phương thức).
+- Đơn đã thanh toán online thì khách **không tự hủy được**, phải liên hệ CSKH để hoàn tiền.
+- Cần chạy `DB_migration_online_payment.sql` một lần để thêm cột cho bảng `payments`.
+- **Chờ thanh toán**: đơn online chưa trả tiền hiển thị "Chờ thanh toán". Admin/nhân viên chỉ được hủy, không được xác nhận.
+- **Hạn thanh toán** `payment.timeout-minutes` (mặc định 15 phút). `PaymentExpiryScheduler` chạy mỗi phút: đối soát lần cuối với cổng, chưa trả thì hủy đơn, trả hàng về kho và gửi email.
+- **IPN là nguồn sự thật**: VNPay gọi `GET /api/payments/vnpay/ipn` (cấu hình URL IPN trong trang merchant VNPay); MoMo gọi `POST /api/payments/momo/ipn` (gửi kèm mỗi giao dịch).
+- **Đối soát** (`POST /api/payments/orders/{id}/sync`): hỏi lại VNPay (`querydr`) / MoMo (`query`). Trang chi tiết đơn tự gọi khi khách mở đơn đang chờ thanh toán.
+- **Email**: gửi khi thanh toán thành công và khi đơn bị hủy do quá hạn (`payment.email-enabled`).
+- **Key bí mật**: không để trong `application.properties`. Điền vào `src/main/resources/secrets.properties` (đã gitignore, mẫu: `secrets.properties.example`) hoặc biến môi trường.
+- **Cổng thanh toán giả lập** (`DEMO`, bật bằng `payment.demo-enabled=true`, phải TẮT khi chạy thật):
+  - `DemoGatewayService` đóng vai máy chủ cổng thanh toán; trang `/payment/demo-gateway` đóng vai trang của cổng (QR hoặc thẻ ATM 10 ngân hàng, OTP thử `123456`).
+  - Giao tiếp với shop giống VNPay: link có chữ ký HMAC-SHA512, IPN gọi HTTP thật tới `/api/payments/demo/ipn`, kết quả redirect về `/payment/demo-return`, đối soát qua API truy vấn.
+  - Có "Tùy chọn kiểm thử" để mô phỏng mất IPN / khách đóng tab.
+  - Giao dịch của cổng lưu trong bộ nhớ, mất khi khởi động lại backend.
+- **Chuyển khoản ngân hàng VietQR** (`BANK_QR`, bật khi điền `bank.qr.bank-id` + `bank.qr.account-no`):
+  - Đặt hàng xong khách sang trang `/payment/bank-transfer/{orderId}` của shop. Trang hiện mã VietQR động (đúng số tiền + nội dung `SS{mã đơn}`, ảnh từ img.vietqr.io), thông tin tài khoản, nút sao chép, đếm ngược.
+  - Trang hỏi trạng thái mỗi 3 giây (`GET /api/payments/orders/{id}/bank-transfer`), tiền về thì tự chuyển sang "Thanh toán thành công".
+  - Tự xác nhận qua **SePay**: webhook `POST /api/payments/sepay/webhook` (header `Authorization: Apikey ...`) và đối soát bằng API lịch sử giao dịch (`sepay.api-token`).
+  - Chỉ tự xác nhận khi **đúng số tiền** và nội dung có `SS{mã đơn}`. Sai số tiền thì ghi chú cho nhân viên. Tiền về sau khi đơn đã hủy thì ghi nhận kèm cảnh báo cần hoàn tiền.
+  - Nhân viên xác nhận tay: nút "Xác nhận đã nhận tiền" trong chi tiết đơn (`POST /api/payments/orders/{id}/confirm-manual`).
+- Kiểm thử: `PaymentServiceTest`, `BankTransferServiceTest` (chữ ký VNPay/MoMo, giả mạo tham số, sai số tiền, quá hạn, sai chủ đơn).
 
 **Phí vận chuyển:** đang hiển thị "Miễn phí".
 

@@ -205,6 +205,27 @@
     color: #f59e0b;
 }
 
+.review-existing-media--view {
+    margin-top: 10px;
+    gap: 8px;
+}
+
+.review-existing-media--view .review-media-item {
+    width: 80px;
+    height: 80px;
+    display: block;
+}
+
+.review-existing-media--view .review-media-item:has(video) {
+    width: 160px;
+    height: 90px;
+}
+
+.review-existing-media--view .review-media-item video {
+    background: #000;
+    object-fit: contain;
+}
+
 .review-existing p {
     margin: 8px 0 0;
     color: #475569;

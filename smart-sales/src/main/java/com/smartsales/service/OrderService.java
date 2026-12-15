@@ -6,6 +6,7 @@ import com.smartsales.entity.OrderDetail;
 import com.smartsales.entity.Product;
 import com.smartsales.entity.User;
 import com.smartsales.entity.Promotion;
+import com.smartsales.entity.Payment;
 
 import com.smartsales.repository.CustomerRepository;
 import com.smartsales.repository.OrderDetailRepository;
@@ -52,6 +53,9 @@ public class OrderService {
 
     private final PromotionUsageRepository promotionUsageRepository;
 
+    // Thanh toán (COD / MoMo / VNPay)
+    private final PaymentService paymentService;
+
     // =====================================================
     // CONSTRUCTOR
     // =====================================================
@@ -62,7 +66,10 @@ public class OrderService {
             ProductRepository productRepository,
             CustomerRepository customerRepository,
             PromotionService promotionService,
-            PromotionUsageRepository promotionUsageRepository) {
+            PromotionUsageRepository promotionUsageRepository,
+            PaymentService paymentService) {
+
+        this.paymentService = paymentService;
 
         this.orderRepository = orderRepository;
         this.orderDetailRepository = orderDetailRepository;
@@ -152,6 +159,34 @@ public class OrderService {
 
             throw new RuntimeException(
                     "Role không được phép tạo đơn hàng"
+            );
+        }
+
+
+        // =====================================================
+        // PHƯƠNG THỨC THANH TOÁN
+        // =====================================================
+
+        Payment.Provider paymentProvider =
+                Payment.Provider.COD;
+
+        if (request.getPaymentMethod() != null
+                && !request.getPaymentMethod().isBlank()) {
+
+            try {
+                paymentProvider = Payment.Provider.valueOf(
+                        request.getPaymentMethod().trim().toUpperCase()
+                );
+            } catch (IllegalArgumentException e) {
+                throw new RuntimeException(
+                        "Phương thức thanh toán không hợp lệ"
+                );
+            }
+        }
+
+        if (!paymentService.isProviderEnabled(paymentProvider)) {
+            throw new RuntimeException(
+                    "Phương thức thanh toán này hiện chưa được hỗ trợ"
             );
         }
 
@@ -604,6 +639,16 @@ public class OrderService {
 
 
         // =====================================================
+        // TẠO THÔNG TIN THANH TOÁN
+        // =====================================================
+
+        paymentService.createForOrder(
+                savedOrder,
+                paymentProvider
+        );
+
+
+        // =====================================================
         // GHI NHẬN SỬ DỤNG KHUYẾN MẠI
         // =====================================================
         // Chỉ thực hiện khi khách thực sự sử dụng mã
@@ -975,6 +1020,23 @@ public class OrderService {
 
 
         // =================================================
+        // ĐƠN ONLINE CHƯA THANH TOÁN -> CHƯA ĐƯỢC XÁC NHẬN
+        // =================================================
+
+        if (newStatus == Order.Status.CONFIRMED
+                && PaymentService.isAwaitingPayment(
+                order,
+                order.getPayment()
+        )) {
+
+            throw new RuntimeException(
+                    "Đơn hàng thanh toán online chưa được thanh toán, "
+                            + "chưa thể xác nhận"
+            );
+        }
+
+
+        // =================================================
         // CANCEL ORDER
         // =================================================
 
@@ -982,6 +1044,13 @@ public class OrderService {
                 Order.Status.CANCELLED) {
 
             restoreProductsToStock(
+                    order.getId()
+            );
+
+            // Đơn chưa thanh toán -> hủy payment.
+            // Đơn đã thanh toán online giữ trạng thái PAID để
+            // nhân viên biết cần hoàn tiền.
+            paymentService.markCancelled(
                     order.getId()
             );
         }
@@ -1085,10 +1154,27 @@ public class OrderService {
 
 
         // =====================================================
+        // ĐƠN ĐÃ THANH TOÁN ONLINE -> CẦN CSKH HOÀN TIỀN
+        // =====================================================
+
+        if (paymentService.isOrderPaid(order.getId())) {
+
+            throw new RuntimeException(
+                    "Đơn hàng đã được thanh toán online. "
+                            + "Vui lòng liên hệ CSKH để hủy đơn và hoàn tiền"
+            );
+        }
+
+
+        // =====================================================
         // HOÀN LẠI SỐ LƯỢNG VÀO KHO
         // =====================================================
 
         restoreProductsToStock(
+                order.getId()
+        );
+
+        paymentService.markCancelled(
                 order.getId()
         );
 
@@ -1109,6 +1195,47 @@ public class OrderService {
         return orderRepository.save(
                 order
         );
+    }
+
+
+    // =====================================================
+    // TỰ HỦY ĐƠN ONLINE QUÁ HẠN THANH TOÁN
+    //
+    // Gọi từ PaymentExpiryScheduler. Trả về true nếu đã hủy.
+    // =====================================================
+
+    @Transactional
+    public boolean cancelExpiredUnpaidOrder(
+            Long orderId) {
+
+        Order order =
+                orderRepository.findById(orderId)
+                        .orElse(null);
+
+        // Kiểm tra lại: có thể khách vừa thanh toán xong
+        if (order == null
+                || !PaymentService.isAwaitingPayment(
+                order,
+                order.getPayment()
+        )) {
+            return false;
+        }
+
+        restoreProductsToStock(
+                order.getId()
+        );
+
+        paymentService.markCancelled(
+                order.getId()
+        );
+
+        order.setStatus(
+                Order.Status.CANCELLED
+        );
+
+        orderRepository.save(order);
+
+        return true;
     }
 
 

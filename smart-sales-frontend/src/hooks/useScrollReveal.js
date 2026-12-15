@@ -75,6 +75,8 @@ export default function useScrollReveal(containerRef, resetKey) {
 
                         intersectionObserver.unobserve(element);
 
+                        pendingElements.delete(element);
+
                         element.addEventListener(
                             "transitionend",
                             handleTransitionEnd
@@ -89,6 +91,10 @@ export default function useScrollReveal(containerRef, resetKey) {
                 }
             );
 
+
+        // Các phần tử đang bị ẩn chờ cuộn tới
+        // (để dọn dẹp đúng khi effect chạy lại).
+        const pendingElements = new Set();
 
         const prepare = (element) => {
 
@@ -106,6 +112,8 @@ export default function useScrollReveal(containerRef, resetKey) {
             }
 
             element.classList.add("ss-reveal-pending");
+
+            pendingElements.add(element);
 
             intersectionObserver.observe(element);
         };
@@ -151,6 +159,18 @@ export default function useScrollReveal(containerRef, resetKey) {
             mutationObserver.disconnect();
 
             intersectionObserver.disconnect();
+
+            // Trả lại trạng thái cho phần tử còn đang ẩn.
+            // Nếu không, khi effect chạy lại (React StrictMode
+            // chạy effect 2 lần, hoặc đổi resetKey) phần tử đã có
+            // data-ss-reveal sẽ bị bỏ qua và bị ẩn vĩnh viễn,
+            // để lại khoảng trắng (vd. tiêu đề "Tất cả sản phẩm").
+            pendingElements.forEach((element) => {
+                element.classList.remove("ss-reveal-pending");
+                delete element.dataset.ssReveal;
+            });
+
+            pendingElements.clear();
         };
 
     }, [containerRef, resetKey]);

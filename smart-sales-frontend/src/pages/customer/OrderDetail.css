@@ -1591,3 +1591,108 @@
 
 }
 
+
+
+/* =========================================================
+   TRẠNG THÁI THANH TOÁN
+========================================================= */
+
+.payment-status-badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    color: #475569;
+    background: #f1f5f9;
+}
+
+.payment-status-badge.paid {
+    color: #15803d;
+    background: #dcfce7;
+}
+
+.payment-status-badge.pending {
+    color: #b45309;
+    background: #fef3c7;
+}
+
+.payment-status-badge.failed,
+.payment-status-badge.cancelled {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+.payment-status-badge.refunded {
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.order-pay-box {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.order-pay-box label {
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.order-pay-box select {
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    font-size: 14px;
+}
+
+.order-pay-button {
+    padding: 12px 16px;
+    border: none;
+    border-radius: 10px;
+    color: #ffffff;
+    background: #a50064;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.order-pay-button:hover:not(:disabled) {
+    background: #8a0054;
+}
+
+.order-pay-button:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.order-pay-error {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: #b91c1c;
+    background: #fee2e2;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.order-pay-deadline {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: #92400e;
+    background: #fef3c7;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.order-pay-deadline strong {
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+}
+
+.order-pay-deadline.expired {
+    color: #b91c1c;
+    background: #fee2e2;
+}

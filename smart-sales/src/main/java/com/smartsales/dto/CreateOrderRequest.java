@@ -119,4 +119,20 @@ public class CreateOrderRequest {
     public void setPromotionCode(String promotionCode) {
         this.promotionCode = promotionCode;
     }
+
+
+    // =====================================================
+    // PHƯƠNG THỨC THANH TOÁN: COD | MOMO | MOMO_ATM | VNPAY
+    // Không gửi -> COD
+    // =====================================================
+
+    private String paymentMethod;
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
 }

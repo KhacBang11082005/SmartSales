@@ -924,12 +924,6 @@ function Home() {
                                                         product.imageUrl
                                                     )}
                                                     alt={product.name}
-                                                    style={{
-                                                        width: "100%",
-                                                        height: "100%",
-                                                        objectFit:
-                                                            "contain"
-                                                    }}
                                                 />
 
                                             ) : product.image_url ? (
@@ -939,12 +933,6 @@ function Home() {
                                                         product.image_url
                                                     )}
                                                     alt={product.name}
-                                                    style={{
-                                                        width: "100%",
-                                                        height: "100%",
-                                                        objectFit:
-                                                            "contain"
-                                                    }}
                                                 />
 
                                             ) : (
@@ -1203,7 +1191,7 @@ function Home() {
 
                         <div className="product-grid">
 
-                            {products.map((product) => (
+                            {products.slice(0, 8).map((product) => (
 
                                 <Link
                                     to={`/products/${product.id}`}
@@ -1225,12 +1213,6 @@ function Home() {
                                                     product.imageUrl
                                                 )}
                                                 alt={product.name}
-                                                style={{
-                                                    width: "100%",
-                                                    height: "100%",
-                                                    objectFit:
-                                                        "contain"
-                                                }}
                                             />
 
                                         ) : product.image_url ? (
@@ -1240,12 +1222,6 @@ function Home() {
                                                     product.image_url
                                                 )}
                                                 alt={product.name}
-                                                style={{
-                                                    width: "100%",
-                                                    height: "100%",
-                                                    objectFit:
-                                                        "contain"
-                                                }}
                                             />
 
                                         ) : (

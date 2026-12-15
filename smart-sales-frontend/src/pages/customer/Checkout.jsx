@@ -20,6 +20,11 @@ import { useCart } from "../../context/CartContext";
 import { createOrder } from "../../services/orderApi";
 import { getMyProfile } from "../../services/accountApi";
 import { validatePromotion } from "../../services/promotionApi";
+import {
+    createPaymentUrl,
+    getPaymentMethods,
+    PAYMENT_METHOD_INFO
+} from "../../services/paymentApi";
 
 import "./Checkout.css";
 
@@ -214,6 +219,49 @@ function Checkout() {
 
     const [paymentMethod, setPaymentMethod] =
         useState("COD");
+
+    // Các phương thức backend đang bật (COD luôn có)
+    const [availableMethods, setAvailableMethods] =
+        useState(["COD"]);
+
+    useEffect(() => {
+
+        let cancelled = false;
+
+        getPaymentMethods()
+            .then(methods => {
+
+                if (cancelled) {
+                    return;
+                }
+
+                const enabled =
+                    methods
+                        .filter(method =>
+                            method.enabled &&
+                            PAYMENT_METHOD_INFO[method.code]
+                        )
+                        .map(method => method.code);
+
+                if (enabled.length > 0) {
+                    setAvailableMethods(enabled);
+                }
+
+            })
+            .catch(err => {
+
+                console.error(
+                    "Không thể tải phương thức thanh toán:",
+                    err
+                );
+
+            });
+
+        return () => {
+            cancelled = true;
+        };
+
+    }, []);
 
 
     /* =====================================================
@@ -945,7 +993,9 @@ function Checkout() {
             shippingAddress,
 
             shippingNote:
-                formData.note.trim()
+                formData.note.trim(),
+
+            paymentMethod
 
         };
 
@@ -981,6 +1031,57 @@ function Checkout() {
                 removeFromCart(item.id);
 
             });
+
+
+            /* =============================================
+               THANH TOÁN ONLINE -> CHUYỂN SANG CỔNG
+            ============================================= */
+
+            if (paymentMethod !== "COD") {
+
+                try {
+
+                    const payUrl =
+                        await createPaymentUrl(
+                            createdOrder.id,
+                            paymentMethod
+                        );
+
+                    if (!payUrl) {
+                        throw new Error(
+                            "Không nhận được link thanh toán."
+                        );
+                    }
+
+                    window.location.href = payUrl;
+
+                    return;
+
+                } catch (payError) {
+
+                    console.error(
+                        "Lỗi tạo thanh toán:",
+                        payError
+                    );
+
+                    // Đơn đã tạo -> cho khách thanh toán lại ở trang đơn hàng
+                    navigate(
+                        `/orders/${createdOrder.id}`,
+                        {
+                            state: {
+                                paymentError:
+                                    payError.response?.data?.message ||
+                                    payError.message ||
+                                    "Không thể kết nối cổng thanh toán."
+                            }
+                        }
+                    );
+
+                    return;
+
+                }
+
+            }
 
 
             alert(
@@ -1459,85 +1560,67 @@ function Checkout() {
 
                             <div className="payment-options">
 
+                                {availableMethods.map(code => {
 
-                                <label
-                                    className={
-                                        `payment-option ${
-                                            paymentMethod === "COD"
-                                                ? "payment-selected"
-                                                : ""
-                                        }`
-                                    }
-                                >
+                                    const info =
+                                        PAYMENT_METHOD_INFO[code];
 
-                                    <input
-                                        type="radio"
-                                        name="paymentMethod"
-                                        value="COD"
-                                        checked={
-                                            paymentMethod === "COD"
-                                        }
-                                        onChange={event =>
-                                            setPaymentMethod(
-                                                event.target.value
-                                            )
-                                        }
-                                    />
+                                    return (
 
-                                    <div className="payment-option-content">
+                                        <label
+                                            key={code}
+                                            className={
+                                                `payment-option ${
+                                                    paymentMethod === code
+                                                        ? "payment-selected"
+                                                        : ""
+                                                }`
+                                            }
+                                        >
 
-                                        <strong>
-                                            Thanh toán khi nhận hàng
-                                        </strong>
+                                            <input
+                                                type="radio"
+                                                name="paymentMethod"
+                                                value={code}
+                                                checked={
+                                                    paymentMethod === code
+                                                }
+                                                onChange={event =>
+                                                    setPaymentMethod(
+                                                        event.target.value
+                                                    )
+                                                }
+                                                disabled={isSubmitting}
+                                            />
 
-                                        <span>
-                                            Thanh toán bằng tiền mặt
-                                            khi nhận được hàng.
-                                        </span>
+                                            <div className="payment-option-content">
 
+                                                <strong>
+                                                    {info.label}
+                                                </strong>
+
+                                                <span>
+                                                    {info.description}
+                                                </span>
+
+                                            </div>
+
+                                        </label>
+
+                                    );
+
+                                })}
+
+                                {paymentMethod !== "COD" && (
+
+                                    <div className="payment-online-note">
+                                        Sau khi xác nhận, bạn sẽ được chuyển
+                                        sang cổng thanh toán. Nếu chưa thanh toán
+                                        xong, bạn có thể thanh toán lại trong
+                                        trang chi tiết đơn hàng.
                                     </div>
 
-                                </label>
-
-
-                                <label
-                                    className={
-                                        `payment-option ${
-                                            paymentMethod === "BANKING"
-                                                ? "payment-selected"
-                                                : ""
-                                        }`
-                                    }
-                                >
-
-                                    <input
-                                        type="radio"
-                                        name="paymentMethod"
-                                        value="BANKING"
-                                        checked={
-                                            paymentMethod === "BANKING"
-                                        }
-                                        onChange={event =>
-                                            setPaymentMethod(
-                                                event.target.value
-                                            )
-                                        }
-                                    />
-
-                                    <div className="payment-option-content">
-
-                                        <strong>
-                                            Chuyển khoản ngân hàng
-                                        </strong>
-
-                                        <span>
-                                            Phương thức này sẽ được
-                                            tích hợp ở bước sau.
-                                        </span>
-
-                                    </div>
-
-                                </label>
+                                )}
 
                             </div>
 
@@ -1885,7 +1968,9 @@ function Checkout() {
                                     <>
                                         <CheckCircle2 size={18} />
 
-                                        Xác nhận đặt hàng
+                                        {paymentMethod === "COD"
+                                            ? "Xác nhận đặt hàng"
+                                            : "Đặt hàng và thanh toán"}
 
                                     </>
 

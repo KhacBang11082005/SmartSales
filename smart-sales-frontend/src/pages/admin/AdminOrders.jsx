@@ -21,6 +21,13 @@ import {
     updateOrderStatus
 } from "../../services/orderApi";
 
+import {
+    confirmManualPayment,
+    isAwaitingPayment,
+    PAYMENT_METHOD_INFO,
+    PAYMENT_STATUS_INFO
+} from "../../services/paymentApi";
+
 import "./AdminOrders.css";
 
 
@@ -97,6 +104,9 @@ Frontend chuyển sang tiếng Việt để hiển thị.
 */
 const getStatusText = (status) => {
     switch (status) {
+        case "AWAITING_PAYMENT":
+            return "Chờ thanh toán";
+
         case "PENDING":
             return "Chờ xác nhận";
 
@@ -219,6 +229,15 @@ const getNextStatuses = (status) => {
             return [];
     }
 };
+
+
+// Đơn online chưa thanh toán chỉ được hủy, chưa được xác nhận
+const getAllowedStatuses = (order) =>
+    getNextStatuses(order?.status).filter(
+        status =>
+            !isAwaitingPayment(order) ||
+            status !== "CONFIRMED"
+    );
 
 
 /*
@@ -563,6 +582,62 @@ function AdminOrders() {
             alert(
                 err?.response?.data?.message ||
                 "Không thể cập nhật trạng thái đơn hàng."
+            );
+
+        } finally {
+
+            setUpdatingId(null);
+
+        }
+    };
+
+
+    /*
+    =====================================================
+    XÁC NHẬN ĐÃ NHẬN CHUYỂN KHOẢN (đơn VietQR)
+    =====================================================
+    */
+    const handleConfirmPayment = async (order) => {
+
+        const confirmed =
+            window.confirm(
+                `Xác nhận đã nhận đủ ${formatPrice(order.totalAmount)} cho đơn #${order.id}?
+
+` +
+                `Chỉ xác nhận sau khi đã kiểm tra tài khoản ngân hàng có khoản tiền với nội dung SS${order.id}.`
+            );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+
+            setUpdatingId(order.id);
+
+            await confirmManualPayment(order.id);
+
+            const markPaid = item =>
+                item && item.id === order.id
+                    ? {
+                        ...item,
+                        payment: {
+                            ...item.payment,
+                            status: "PAID",
+                        },
+                    }
+                    : item;
+
+            setOrders(prevOrders => prevOrders.map(markPaid));
+            setSelectedOrder(prev => markPaid(prev));
+
+            alert(`Đã xác nhận thanh toán đơn #${order.id}. Bây giờ có thể xác nhận đơn hàng.`);
+
+        } catch (err) {
+
+            alert(
+                err?.response?.data?.message ||
+                "Không thể xác nhận thanh toán."
             );
 
         } finally {
@@ -936,9 +1011,20 @@ function AdminOrders() {
                                             0
                                         );
 
+                                    // Đơn online chưa trả tiền: chỉ được hủy,
+                                    // chưa được xác nhận
+                                    const awaitingPayment =
+                                        isAwaitingPayment(
+                                            order
+                                        );
+
                                     const nextStatuses =
                                         getNextStatuses(
                                             order.status
+                                        ).filter(
+                                            status =>
+                                                !awaitingPayment ||
+                                                status !== "CONFIRMED"
                                         );
 
                                     return (
@@ -1035,6 +1121,37 @@ function AdminOrders() {
                                                     }
                                                 </strong>
 
+                                                {/* THANH TOÁN */}
+
+                                                <div
+                                                    className={
+                                                        `order-payment-tag ${
+                                                            order.payment?.status === "PAID"
+                                                                ? "paid"
+                                                                : order.payment?.provider &&
+                                                                order.payment.provider !== "COD"
+                                                                    ? "unpaid"
+                                                                    : ""
+                                                        }`
+                                                    }
+                                                    title={
+                                                        PAYMENT_STATUS_INFO[
+                                                            order.payment?.status
+                                                        ]?.label || ""
+                                                    }
+                                                >
+                                                    {!order.payment ||
+                                                    order.payment.provider === "COD"
+                                                        ? "COD"
+                                                        : `${PAYMENT_METHOD_INFO[
+                                                            order.payment.provider
+                                                        ]?.label || order.payment.provider} · ${
+                                                            PAYMENT_STATUS_INFO[
+                                                                order.payment.status
+                                                            ]?.label || order.payment.status
+                                                        }`}
+                                                </div>
+
                                             </td>
 
 
@@ -1072,7 +1189,9 @@ function AdminOrders() {
                                                                 >
                                                                     {
                                                                         getStatusText(
-                                                                            order.status
+                                                                            awaitingPayment
+                                                                                ? "AWAITING_PAYMENT"
+                                                                                : order.status
                                                                         )
                                                                     }
                                                                 </option>
@@ -1256,7 +1375,9 @@ function AdminOrders() {
 
                                     {
                                         getStatusText(
-                                            selectedOrder.status
+                                            isAwaitingPayment(selectedOrder)
+                                                ? "AWAITING_PAYMENT"
+                                                : selectedOrder.status
                                         )
                                     }
 
@@ -1539,10 +1660,72 @@ function AdminOrders() {
                             </div>
 
 
+                            {/* THANH TOÁN */}
+
+                            {selectedOrder.payment &&
+                                selectedOrder.payment.provider !== "COD" && (
+
+                                <div className="detail-payment-box">
+
+                                    <div>
+                                        <span>Thanh toán</span>
+                                        <strong>
+                                            {PAYMENT_METHOD_INFO[
+                                                selectedOrder.payment.provider
+                                            ]?.label || selectedOrder.payment.provider}
+                                            {" · "}
+                                            {PAYMENT_STATUS_INFO[
+                                                selectedOrder.payment.status
+                                            ]?.label || selectedOrder.payment.status}
+                                        </strong>
+                                    </div>
+
+                                    {selectedOrder.payment.provider === "BANK_QR" && (
+                                        <div>
+                                            <span>Nội dung chuyển khoản</span>
+                                            <strong>SS{selectedOrder.id}</strong>
+                                        </div>
+                                    )}
+
+                                    {selectedOrder.payment.gatewayTransactionId && (
+                                        <div>
+                                            <span>Mã giao dịch</span>
+                                            <strong>{selectedOrder.payment.gatewayTransactionId}</strong>
+                                        </div>
+                                    )}
+
+                                    {selectedOrder.payment.gatewayMessage && (
+                                        <p className="detail-payment-note">
+                                            {selectedOrder.payment.gatewayMessage}
+                                        </p>
+                                    )}
+
+                                    {selectedOrder.payment.provider === "BANK_QR" &&
+                                        selectedOrder.payment.status !== "PAID" &&
+                                        selectedOrder.status === "PENDING" && (
+
+                                        <button
+                                            type="button"
+                                            className="detail-confirm-payment"
+                                            disabled={updatingId === selectedOrder.id}
+                                            onClick={() =>
+                                                handleConfirmPayment(selectedOrder)
+                                            }
+                                        >
+                                            Xác nhận đã nhận tiền
+                                        </button>
+
+                                    )}
+
+                                </div>
+
+                            )}
+
+
                             {/* STATUS ACTION */}
 
-                            {getNextStatuses(
-                                selectedOrder.status
+                            {getAllowedStatuses(
+                                selectedOrder
                             ).length > 0 && (
 
                                 <div className="detail-status-action">
@@ -1553,8 +1736,8 @@ function AdminOrders() {
 
                                     <div className="detail-status-buttons">
 
-                                        {getNextStatuses(
-                                            selectedOrder.status
+                                        {getAllowedStatuses(
+                                            selectedOrder
                                         ).map(
                                             status => (
 

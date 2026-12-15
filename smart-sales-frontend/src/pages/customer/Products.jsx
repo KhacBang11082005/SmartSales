@@ -55,7 +55,7 @@ function Products() {
     // LẤY THAM SỐ TRÊN URL
     // =====================================================
 
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     // Ví dụ:
     // /products?category=Điện thoại
@@ -317,8 +317,30 @@ function Products() {
 
 
         /* =================================================
-           SẢN PHẨM THÔNG THƯỜNG
-           SẮP XẾP THEO CATEGORY
+           SẮP XẾP THEO LỰA CHỌN CỦA KHÁCH
+        ================================================= */
+
+        if (sortType === "price-asc") {
+            return result.sort(
+                (a, b) => Number(a.price) - Number(b.price)
+            );
+        }
+
+        if (sortType === "price-desc") {
+            return result.sort(
+                (a, b) => Number(b.price) - Number(a.price)
+            );
+        }
+
+        if (sortType === "name") {
+            return result.sort((a, b) =>
+                (a.name || "").localeCompare(b.name || "", "vi")
+            );
+        }
+
+
+        /* =================================================
+           MẶC ĐỊNH: SẮP XẾP THEO CATEGORY
         ================================================= */
 
         result.sort((a, b) => {
@@ -361,10 +383,48 @@ function Products() {
 
 
     /* =====================================================
+       DANH SÁCH DANH MỤC CHO THANH LỌC
+    ===================================================== */
+
+    const categoryOptions = useMemo(() => {
+
+        const map = new Map();
+
+        products.forEach((product) => {
+            const category = product.category;
+            if (category?.name && !map.has(category.name)) {
+                map.set(category.name, category.id ?? 999999);
+            }
+        });
+
+        return [...map.entries()]
+            .sort((a, b) => a[1] - b[1])
+            .map(([name]) => name);
+
+    }, [products]);
+
+
+    // Cập nhật tham số trên URL (giữ các tham số khác).
+    const updateParam = (key, value) => {
+
+        const next = new URLSearchParams(searchParams);
+
+        if (value) {
+            next.set(key, value);
+        } else {
+            next.delete(key);
+        }
+
+        setSearchParams(next);
+    };
+
+
+    /* =====================================================
        LOADING
     ===================================================== */
 
-    if (loading) {
+    // Chỉ hiện màn hình tải ở lần đầu, đổi bộ lọc không bị nháy trang.
+    if (loading && products.length === 0) {
 
         return (
             <div className="products-loading">
@@ -411,17 +471,8 @@ function Products() {
 
                 <div>
 
-                    <span
-                        style={{
-                            display: "block",
-                            fontSize: "13px",
-                            fontWeight: "600",
-                            color: "var(--primary)",
-                            marginBottom: "8px",
-                            textTransform: "uppercase"
-                        }}
-                    >
-
+                    <span className="products-eyebrow">
+                        CỬA HÀNG
                     </span>
 
 
@@ -463,16 +514,75 @@ function Products() {
                     SỐ LƯỢNG SẢN PHẨM
                 ================================================= */}
 
-                <div
-                    style={{
-                        fontSize: "14px",
-                        color: "#64748b"
-                    }}
-                >
+                <div className="products-count">
 
-                    {displayedProducts.length} sản phẩm
+                    <strong>{displayedProducts.length}</strong>
+                    sản phẩm
 
                 </div>
+
+            </div>
+
+
+            {/* =================================================
+                THANH LỌC + SẮP XẾP
+            ================================================= */}
+
+            <div className="products-toolbar">
+
+                <div
+                    className="products-chips"
+                    role="group"
+                    aria-label="Lọc theo danh mục"
+                >
+
+                    <button
+                        type="button"
+                        className={!categoryName ? "chip active" : "chip"}
+                        onClick={() => updateParam("category", "")}
+                    >
+                        Tất cả
+                    </button>
+
+                    {categoryOptions.map((name) => (
+
+                        <button
+                            type="button"
+                            key={name}
+                            className={
+                                categoryName?.trim().toLowerCase() ===
+                                name.trim().toLowerCase()
+                                    ? "chip active"
+                                    : "chip"
+                            }
+                            onClick={() => updateParam("category", name)}
+                        >
+                            {name}
+                        </button>
+
+                    ))}
+
+                </div>
+
+
+                <label className="products-sort">
+
+                    <span>Sắp xếp</span>
+
+                    <select
+                        value={sortType || ""}
+                        onChange={(event) =>
+                            updateParam("sort", event.target.value)
+                        }
+                    >
+                        <option value="">Mặc định</option>
+                        <option value="top-selling">Bán chạy</option>
+                        <option value="price-asc">Giá thấp → cao</option>
+                        <option value="price-desc">Giá cao → thấp</option>
+                        <option value="name">Tên A → Z</option>
+                    </select>
+
+                </label>
 
             </div>
 
@@ -483,13 +593,11 @@ function Products() {
 
             {displayedProducts.length === 0 ? (
 
-                <div
-                    style={{
-                        textAlign: "center",
-                        padding: "80px 20px",
-                        color: "#64748b"
-                    }}
-                >
+                <div className="products-empty">
+
+                    <div className="products-empty-icon">
+                        🔍
+                    </div>
 
                     <h2>
 
@@ -515,15 +623,7 @@ function Products() {
 
                     <Link
                         to="/products"
-                        style={{
-                            display: "inline-block",
-                            marginTop: "20px",
-                            padding: "12px 24px",
-                            borderRadius: "8px",
-                            background: "var(--primary)",
-                            color: "#fff",
-                            textDecoration: "none"
-                        }}
+                        className="products-empty-button"
                     >
 
                         Xem tất cả sản phẩm

@@ -55,3 +55,7 @@ Thumbs.db
 # =========================
 *.tmp
 *.temp
+# =========================
+# Key thanh toán (MoMo / VNPay)
+# =========================
+secrets.properties

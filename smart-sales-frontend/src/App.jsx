@@ -24,6 +24,9 @@ import Checkout from "./pages/customer/Checkout";
 
 import MyOrders from "./pages/customer/MyOrders";
 import OrderDetail from "./pages/customer/OrderDetail";
+import PaymentResult from "./pages/customer/PaymentResult";
+import DemoGateway from "./pages/payment/DemoGateway";
+import BankTransfer from "./pages/customer/BankTransfer";
 
 import Login from "./pages/customer/Login";
 import Register from "./pages/customer/Register";
@@ -331,7 +334,50 @@ function App() {
                             </ProtectedRoute>
                         }
                     />
+
+
+                    {/* =================================================
+                        KẾT QUẢ THANH TOÁN ONLINE
+                        (MoMo / VNPay chuyển khách về đây)
+                    ================================================= */}
+
+                    <Route
+                        path="/payment/momo-return"
+                        element={<PaymentResult gateway="momo" />}
+                    />
+
+                    <Route
+                        path="/payment/vnpay-return"
+                        element={<PaymentResult gateway="vnpay" />}
+                    />
+
+                    <Route
+                        path="/payment/demo-return"
+                        element={<PaymentResult gateway="demo" />}
+                    />
+
+                    <Route
+                        path="/payment/bank-transfer/:orderId"
+                        element={
+                            <ProtectedRoute
+                                allowedRoles={["CUSTOMER"]}
+                            >
+                                <BankTransfer />
+                            </ProtectedRoute>
+                        }
+                    />
                 </Route>
+
+
+                {/* =================================================
+                    CỔNG THANH TOÁN GIẢ LẬP
+                    Trang riêng của "cổng", không nằm trong layout shop
+                ================================================= */}
+
+                <Route
+                    path="/payment/demo-gateway"
+                    element={<DemoGateway />}
+                />
 
 
                 {/* =================================================

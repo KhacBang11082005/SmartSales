@@ -21,13 +21,23 @@ import {
     ReceiptText,
 } from "lucide-react";
 
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import {
     getOrderById,
     getOrderDetails,
     updateShippingInformation,
 } from "../../services/orderApi";
+
+import {
+    createPaymentUrl,
+    getPaymentConfig,
+    getPaymentDeadline,
+    isAwaitingPayment,
+    PAYMENT_METHOD_INFO,
+    PAYMENT_STATUS_INFO,
+    syncPayment,
+} from "../../services/paymentApi";
 
 import "./OrderDetail.css";
 
@@ -236,6 +246,173 @@ function OrderDetail() {
         shippingAddress: "",
         shippingNote: "",
     });
+
+
+    // =====================================================
+    // THANH TOÁN ONLINE
+    // =====================================================
+
+    const location = useLocation();
+
+    // Lỗi khi vừa đặt hàng mà không tạo được link thanh toán
+    const [paymentError, setPaymentError] = useState(
+        location.state?.paymentError || ""
+    );
+
+    const [onlineMethods, setOnlineMethods] = useState([]);
+
+    const [retryMethod, setRetryMethod] = useState("");
+
+    const [redirectingPayment, setRedirectingPayment] =
+        useState(false);
+
+    // Số phút giữ đơn chờ thanh toán (lấy từ backend)
+    const [paymentTimeout, setPaymentTimeout] = useState(15);
+
+    // Đồng hồ để đếm ngược
+    const [now, setNow] = useState(() => Date.now());
+
+    useEffect(() => {
+
+        let cancelled = false;
+
+        getPaymentConfig()
+            .then(config => {
+
+                if (cancelled) {
+                    return;
+                }
+
+                const methods = Array.isArray(config?.methods)
+                    ? config.methods
+                    : [];
+
+                if (config?.timeoutMinutes) {
+                    setPaymentTimeout(Number(config.timeoutMinutes));
+                }
+
+                setOnlineMethods(
+                    methods
+                        .filter(method =>
+                            method.enabled &&
+                            method.online &&
+                            PAYMENT_METHOD_INFO[method.code]
+                        )
+                        .map(method => method.code)
+                );
+
+            })
+            .catch(() => {});
+
+        return () => {
+            cancelled = true;
+        };
+
+    }, []);
+
+    const awaitingPayment = isAwaitingPayment(order);
+
+    const paymentDeadline = awaitingPayment
+        ? getPaymentDeadline(order, paymentTimeout)
+        : null;
+
+    const secondsLeft = paymentDeadline
+        ? Math.max(0, Math.floor((paymentDeadline.getTime() - now) / 1000))
+        : 0;
+
+
+    // Đếm ngược mỗi giây khi đơn đang chờ thanh toán
+    useEffect(() => {
+
+        if (!awaitingPayment) {
+            return undefined;
+        }
+
+        const timer = setInterval(() => setNow(Date.now()), 1000);
+
+        return () => clearInterval(timer);
+
+    }, [awaitingPayment]);
+
+
+    // Mở lại đơn chờ thanh toán -> hỏi lại cổng thanh toán
+    // (khách có thể đã trả tiền nhưng đóng tab trước khi quay về)
+    useEffect(() => {
+
+        if (!awaitingPayment || !order?.id) {
+            return;
+        }
+
+        let cancelled = false;
+
+        syncPayment(order.id)
+            .then(result => {
+
+                if (
+                    !cancelled &&
+                    result?.paymentStatus &&
+                    result.paymentStatus !== order.payment?.status
+                ) {
+                    setOrder(current => ({
+                        ...current,
+                        payment: {
+                            ...current.payment,
+                            status: result.paymentStatus,
+                        },
+                    }));
+                }
+
+            })
+            .catch(() => {});
+
+        return () => {
+            cancelled = true;
+        };
+
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [order?.id, awaitingPayment]);
+
+
+    const handlePayNow = async () => {
+
+        // Giống giá trị đang hiển thị trong ô chọn
+        const provider =
+            retryMethod ||
+            (onlineMethods.includes(order?.payment?.provider)
+                ? order.payment.provider
+                : onlineMethods[0]);
+
+        if (!provider) {
+            setPaymentError("Chưa có phương thức thanh toán online nào khả dụng.");
+            return;
+        }
+
+        try {
+
+            setRedirectingPayment(true);
+            setPaymentError("");
+
+            const payUrl = await createPaymentUrl(order.id, provider);
+
+            if (!payUrl) {
+                throw new Error("Không nhận được link thanh toán.");
+            }
+
+            window.location.href = payUrl;
+
+        } catch (err) {
+
+            setPaymentError(
+                err.response?.data?.message ||
+                err.message ||
+                "Không thể kết nối cổng thanh toán."
+            );
+
+            setRedirectingPayment(false);
+
+        }
+
+    };
 
 
     const loadOrder = async () => {
@@ -1422,6 +1599,145 @@ function OrderDetail() {
 
                                 </div>
 
+
+                                {/* =================================================
+                                       PHƯƠNG THỨC + TRẠNG THÁI THANH TOÁN
+                                    ================================================= */}
+
+                                <div className="summary-divider" />
+
+                                <div className="summary-row">
+
+                                    <span>
+                                        Phương thức
+                                    </span>
+
+                                    <strong>
+                                        {PAYMENT_METHOD_INFO[
+                                            order.payment?.provider || "COD"
+                                        ]?.label || "Thanh toán khi nhận hàng"}
+                                    </strong>
+
+                                </div>
+
+                                {order.payment && (
+
+                                    <div className="summary-row">
+
+                                        <span>
+                                            Trạng thái
+                                        </span>
+
+                                        <strong
+                                            className={
+                                                `payment-status-badge ${
+                                                    PAYMENT_STATUS_INFO[
+                                                        order.payment.status
+                                                    ]?.tone || ""
+                                                }`
+                                            }
+                                        >
+                                            {order.payment.provider === "COD" &&
+                                            order.payment.status === "PENDING"
+                                                ? "Thanh toán khi nhận hàng"
+                                                : PAYMENT_STATUS_INFO[
+                                                    order.payment.status
+                                                ]?.label || order.payment.status}
+                                        </strong>
+
+                                    </div>
+
+                                )}
+
+
+                                {/* THANH TOÁN / THANH TOÁN LẠI */}
+
+                                {awaitingPayment && paymentDeadline && (
+
+                                    <div
+                                        className={
+                                            `order-pay-deadline ${
+                                                secondsLeft === 0 ? "expired" : ""
+                                            }`
+                                        }
+                                    >
+                                        {secondsLeft > 0 ? (
+                                            <>
+                                                Thanh toán trong{" "}
+                                                <strong>
+                                                    {String(Math.floor(secondsLeft / 60)).padStart(2, "0")}
+                                                    :
+                                                    {String(secondsLeft % 60).padStart(2, "0")}
+                                                </strong>
+                                                {" "}nữa, nếu không đơn hàng sẽ tự hủy.
+                                            </>
+                                        ) : (
+                                            "Đơn hàng đã quá hạn thanh toán và sẽ được hủy tự động."
+                                        )}
+                                    </div>
+
+                                )}
+
+                                {order.status === "PENDING" &&
+                                    order.payment?.status !== "PAID" &&
+                                    (!awaitingPayment || secondsLeft > 60) &&
+                                    onlineMethods.length > 0 && (
+
+                                    <div className="order-pay-box">
+
+                                        <label htmlFor="retryMethod">
+                                            {order.payment?.provider &&
+                                            order.payment.provider !== "COD"
+                                                ? "Chưa thanh toán xong? Thanh toán lại:"
+                                                : "Thanh toán online ngay:"}
+                                        </label>
+
+                                        <select
+                                            id="retryMethod"
+                                            value={
+                                                retryMethod ||
+                                                (onlineMethods.includes(
+                                                    order.payment?.provider
+                                                )
+                                                    ? order.payment.provider
+                                                    : onlineMethods[0])
+                                            }
+                                            onChange={event =>
+                                                setRetryMethod(
+                                                    event.target.value
+                                                )
+                                            }
+                                            disabled={redirectingPayment}
+                                        >
+                                            {onlineMethods.map(code => (
+                                                <option key={code} value={code}>
+                                                    {PAYMENT_METHOD_INFO[code].label}
+                                                </option>
+                                            ))}
+                                        </select>
+
+                                        <button
+                                            type="button"
+                                            className="order-pay-button"
+                                            onClick={handlePayNow}
+                                            disabled={redirectingPayment}
+                                        >
+                                            {redirectingPayment
+                                                ? "Đang chuyển tới cổng thanh toán..."
+                                                : "Thanh toán ngay"}
+                                        </button>
+
+                                    </div>
+
+                                )}
+
+                                {paymentError && (
+
+                                    <div className="order-pay-error">
+                                        {paymentError}
+                                    </div>
+
+                                )}
 
                             </div>
 

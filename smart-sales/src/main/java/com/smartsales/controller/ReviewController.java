@@ -388,6 +388,18 @@ public class ReviewController {
                         );
             }
 
+            // Đánh giá đã gửi thì không được thêm media sau đó
+            if (!reviewService.canAttachMedia(review)) {
+
+                return ResponseEntity
+                        .status(HttpStatus.FORBIDDEN)
+                        .body(
+                                new MessageResponse(
+                                        ReviewService.REVIEW_LOCKED_MESSAGE
+                                )
+                        );
+            }
+
             List<ReviewMedia> media =
                     reviewMediaService.uploadMedia(
                             reviewId,
@@ -479,15 +491,14 @@ public class ReviewController {
                         );
             }
 
-            reviewMediaService.deleteMedia(
-                    mediaId
-            );
-
-            return ResponseEntity.ok(
-                    new MessageResponse(
-                            "Đã xóa ảnh/video đánh giá."
-                    )
-            );
+            // Đánh giá đã gửi thì không được xóa media
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body(
+                            new MessageResponse(
+                                    ReviewService.REVIEW_LOCKED_MESSAGE
+                            )
+                    );
 
         } catch (IllegalArgumentException e) {
 

@@ -379,27 +379,7 @@
 
 /* NOT FOUND */
 
-.product-not-found {
-    padding: 100px 20px;
-
-    text-align: center;
-}
-
-.product-not-found h2 {
-    margin-bottom: 20px;
-
-    color: var(--navy);
-}
-
-.product-not-found a {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-
-    color: var(--primary);
-
-    font-weight: 600;
-}
+/* .product-not-found: xem src/styles/empty-state.css */
 
 
 /* RESPONSIVE */

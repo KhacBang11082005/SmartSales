@@ -728,6 +728,72 @@ public class SecurityConfig {
                                         .requestMatchers(HttpMethod.POST, "/api/ai/chat").hasRole("CUSTOMER")
 
                                 // =================================================
+                                // THANH TOÁN ONLINE
+                                // =================================================
+
+                                // Danh sách phương thức thanh toán
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/payments/methods",
+                                        "/api/payments/config"
+                                )
+                                .permitAll()
+
+                                // CUSTOMER - đối soát trạng thái thanh toán
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/payments/orders/*/sync"
+                                )
+                                .hasRole("CUSTOMER")
+
+                                // CUSTOMER - thông tin chuyển khoản VietQR
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/payments/orders/*/bank-transfer"
+                                )
+                                .hasRole("CUSTOMER")
+
+                                // SePay webhook (xác thực bằng API key)
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/payments/sepay/webhook"
+                                )
+                                .permitAll()
+
+                                // ADMIN / EMPLOYEE - xác nhận đã nhận chuyển khoản
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/payments/orders/*/confirm-manual"
+                                )
+                                .hasAnyRole(
+                                        "ADMIN",
+                                        "EMPLOYEE"
+                                )
+
+                                // Kết quả / IPN từ MoMo, VNPay.
+                                // Được bảo vệ bằng chữ ký HMAC của cổng thanh toán.
+                                .requestMatchers(
+                                        "/api/payments/momo/**",
+                                        "/api/payments/vnpay/**",
+                                        "/api/payments/demo/**"
+                                )
+                                .permitAll()
+
+                                // Cổng thanh toán giả lập (máy chủ của "cổng").
+                                // Bảo vệ bằng chữ ký trên link thanh toán.
+                                .requestMatchers(
+                                        "/api/demo-gateway/**"
+                                )
+                                .permitAll()
+
+                                // CUSTOMER - tạo link thanh toán
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/payments/orders/*/pay"
+                                )
+                                .hasRole("CUSTOMER")
+
+                                // =================================================
                                 // OTHER
                                 // =================================================
 

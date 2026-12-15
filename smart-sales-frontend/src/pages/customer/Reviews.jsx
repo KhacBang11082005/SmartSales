@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
     ArrowLeft,
     CheckCircle2,
-    Edit3,
     ImagePlus,
     MessageSquare,
     Star,
@@ -21,7 +20,6 @@ import {
     getMyReviewByOrderDetail,
     canReviewProduct,
     createReview,
-    updateReview,
     uploadReviewMedia,
     deleteReviewMedia
 } from "../../services/reviewApi";
@@ -825,27 +823,23 @@ function Reviews() {
             // TẠO HOẶC CẬP NHẬT REVIEW
             // =================================================
 
+            // Đánh giá đã gửi thì không được chỉnh sửa
             if (product.myReview) {
 
-                savedReview =
-                    await updateReview(
-                        product.productId,
-                        product.orderDetailId,
-                        rating,
-                        comment
-                    );
+                setFormError(
+                    "Đánh giá đã được gửi và không thể chỉnh sửa."
+                );
 
-            } else {
-
-                savedReview =
-                    await createReview(
-                        product.productId,
-                        product.orderDetailId,
-                        rating,
-                        comment
-                    );
-
+                return;
             }
+
+            savedReview =
+                await createReview(
+                    product.productId,
+                    product.orderDetailId,
+                    rating,
+                    comment
+                );
 
 
             // =================================================
@@ -898,6 +892,28 @@ function Reviews() {
                 } finally {
 
                     setUploadingMedia(false);
+
+                }
+
+
+                // Tải lại review để có danh sách ảnh/video vừa upload
+                try {
+
+                    const refreshed =
+                        await getMyReviewByOrderDetail(
+                            product.orderDetailId
+                        );
+
+                    if (refreshed) {
+                        savedReview = refreshed;
+                    }
+
+                } catch (refreshError) {
+
+                    console.warn(
+                        "REFRESH REVIEW ERROR:",
+                        refreshError
+                    );
 
                 }
 
@@ -1321,6 +1337,58 @@ function Reviews() {
 
                                                     )}
 
+
+                                                    {/* ẢNH / VIDEO CỦA ĐÁNH GIÁ (CHỈ XEM) */}
+
+                                                    {(
+                                                        reviewImages.length > 0 ||
+                                                        reviewVideo
+                                                    ) && (
+
+                                                        <div className="review-existing-media review-existing-media--view">
+
+                                                            {reviewImages.map(
+                                                                (media) => (
+
+                                                                    <a
+                                                                        className="review-media-item"
+                                                                        key={media.id}
+                                                                        href={getImageUrl(
+                                                                            media.fileUrl
+                                                                        )}
+                                                                        target="_blank"
+                                                                        rel="noreferrer"
+                                                                        title="Xem ảnh"
+                                                                    >
+                                                                        <img
+                                                                            src={getImageUrl(
+                                                                                media.fileUrl
+                                                                            )}
+                                                                            alt="Ảnh đánh giá"
+                                                                        />
+                                                                    </a>
+
+                                                                )
+                                                            )}
+
+                                                            {reviewVideo && (
+
+                                                                <div className="review-media-item">
+                                                                    <video
+                                                                        src={getImageUrl(
+                                                                            reviewVideo.fileUrl
+                                                                        )}
+                                                                        controls
+                                                                        preload="metadata"
+                                                                    />
+                                                                </div>
+
+                                                            )}
+
+                                                        </div>
+
+                                                    )}
+
                                                 </div>
 
                                             ) : (
@@ -1346,6 +1414,25 @@ function Reviews() {
                                         ================================================= */}
 
                                         <div className="review-product-action">
+
+                                            {hasReview ? (
+
+                                                <span
+                                                    className="review-product-button"
+                                                    style={{
+                                                        opacity: 0.7,
+                                                        cursor: "default"
+                                                    }}
+                                                    title="Đánh giá đã gửi không thể chỉnh sửa"
+                                                >
+                                                    <CheckCircle2
+                                                        size={17}
+                                                    />
+
+                                                    Đã đánh giá
+                                                </span>
+
+                                            ) : (
 
                                             <button
                                                 type="button"
@@ -1384,17 +1471,6 @@ function Reviews() {
 
                                                     </>
 
-                                                ) : hasReview ? (
-
-                                                    <>
-                                                        <Edit3
-                                                            size={17}
-                                                        />
-
-                                                        Chỉnh sửa
-
-                                                    </>
-
                                                 ) : (
 
                                                     <>
@@ -1410,6 +1486,8 @@ function Reviews() {
 
                                             </button>
 
+                                            )}
+
                                         </div>
 
 
@@ -1417,7 +1495,7 @@ function Reviews() {
                                             FORM ĐÁNH GIÁ
                                         ================================================= */}
 
-                                        {isActive && (
+                                        {isActive && !hasReview && (
 
                                             <div
                                                 className="review-form-card"

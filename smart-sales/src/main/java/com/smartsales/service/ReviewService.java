@@ -229,7 +229,7 @@ public class ReviewService {
 
             throw new IllegalArgumentException(
                     "Bạn đã đánh giá sản phẩm trong đơn hàng này. "
-                            + "Vui lòng chỉnh sửa đánh giá hiện tại."
+                            + "Đánh giá đã gửi không thể chỉnh sửa."
             );
         }
 
@@ -289,7 +289,10 @@ public class ReviewService {
 
 
     // =========================================================
-    // CHỈNH SỬA ĐÁNH GIÁ THEO ORDER DETAIL
+    // CHỈNH SỬA ĐÁNH GIÁ
+    //
+    // KHÔNG CHO PHÉP: khách hàng đã gửi đánh giá thì
+    // không được chỉnh sửa nữa.
     // =========================================================
     public Review updateReview(
             Long customerId,
@@ -299,77 +302,45 @@ public class ReviewService {
             String comment
     ) {
 
-        validateCustomerAndProduct(
-                customerId,
-                productId
+        throw new IllegalArgumentException(
+                REVIEW_LOCKED_MESSAGE
         );
+    }
 
-        if (orderDetailId == null) {
 
-            throw new IllegalArgumentException(
-                    "Không xác định được sản phẩm trong đơn hàng."
-            );
+    public static final String REVIEW_LOCKED_MESSAGE =
+            "Đánh giá đã được gửi và không thể chỉnh sửa.";
+
+
+    // =========================================================
+    // CHỈ CHO PHÉP UPLOAD MEDIA NGAY SAU KHI TẠO REVIEW
+    //
+    // Frontend upload ảnh/video ngay sau khi tạo review.
+    // Sau khoảng thời gian này, hoặc khi review đã có media,
+    // review bị khóa hoàn toàn.
+    // =========================================================
+    private static final long MEDIA_UPLOAD_WINDOW_MINUTES = 10;
+
+    @Transactional(readOnly = true)
+    public boolean canAttachMedia(
+            Review review
+    ) {
+
+        if (review == null) {
+            return false;
         }
 
-
-        Review review =
-                reviewRepository
-                        .findByOrderDetailId(orderDetailId)
-                        .orElseThrow(() ->
-                                new IllegalArgumentException(
-                                        "Bạn chưa có đánh giá cho sản phẩm "
-                                                + "trong đơn hàng này."
-                                )
-                        );
-
-
-        // -----------------------------------------------------
-        // ĐẢM BẢO REVIEW THUỘC VỀ CUSTOMER HIỆN TẠI
-        // -----------------------------------------------------
-        if (review.getCustomer() == null
-                || review.getCustomer().getId() == null
-                || !review.getCustomer()
-                .getId()
-                .equals(customerId)) {
-
-            throw new IllegalArgumentException(
-                    "Bạn không có quyền chỉnh sửa đánh giá này."
-            );
+        if (review.getMedia() != null
+                && !review.getMedia().isEmpty()) {
+            return false;
         }
 
+        LocalDateTime createdAt =
+                review.getCreatedAt();
 
-        // -----------------------------------------------------
-        // ĐẢM BẢO REVIEW ĐÚNG PRODUCT
-        // -----------------------------------------------------
-        if (review.getProduct() == null
-                || review.getProduct().getId() == null
-                || !review.getProduct()
-                .getId()
-                .equals(productId)) {
-
-            throw new IllegalArgumentException(
-                    "Sản phẩm đánh giá không khớp."
-            );
-        }
-
-
-        // -----------------------------------------------------
-        // KIỂM TRA SỐ SAO
-        // -----------------------------------------------------
-        validateRating(rating);
-
-
-        review.setRating(rating);
-
-        review.setComment(
-                normalizeComment(comment)
-        );
-
-        review.setUpdatedAt(
-                LocalDateTime.now()
-        );
-
-        return reviewRepository.save(review);
+        return createdAt != null
+                && createdAt.plusMinutes(MEDIA_UPLOAD_WINDOW_MINUTES)
+                .isAfter(LocalDateTime.now());
     }
 
 

@@ -1,0 +1,122 @@
+.payment-result-page {
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 16px;
+}
+
+.payment-result-card {
+    width: 100%;
+    max-width: 480px;
+    padding: 36px 28px;
+    border: 1px solid rgba(1, 23, 52, 0.08);
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 12px 35px rgba(1, 23, 52, 0.07);
+    text-align: center;
+}
+
+.payment-result-card h1 {
+    margin: 14px 0 8px;
+    color: #0f172a;
+    font-size: 24px;
+}
+
+.payment-result-card p {
+    margin: 0;
+    color: #64748b;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.payment-result-icon {
+    width: 78px;
+    height: 78px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.payment-result-icon.success {
+    color: #16a34a;
+    background: #dcfce7;
+}
+
+.payment-result-icon.failed {
+    color: #dc2626;
+    background: #fee2e2;
+}
+
+.payment-result-spin {
+    color: #2563eb;
+    animation: payment-result-rotate 1s linear infinite;
+}
+
+@keyframes payment-result-rotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.payment-result-info {
+    margin-top: 22px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #f8fafc;
+    text-align: left;
+}
+
+.payment-result-info div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    font-size: 14px;
+}
+
+.payment-result-info span {
+    color: #64748b;
+}
+
+.payment-result-info strong {
+    color: #0f172a;
+    text-align: right;
+}
+
+.payment-result-actions {
+    margin-top: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.payment-result-primary,
+.payment-result-secondary {
+    padding: 11px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.payment-result-primary {
+    color: #ffffff;
+    background: #2563eb;
+}
+
+.payment-result-primary:hover {
+    background: #1d4ed8;
+}
+
+.payment-result-secondary {
+    color: #334155;
+    background: #f1f5f9;
+}
+
+.payment-result-secondary:hover {
+    background: #e2e8f0;
+}

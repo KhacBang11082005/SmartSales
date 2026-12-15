@@ -1,0 +1,84 @@
+/* =========================================================
+   TRẠNG THÁI TRỐNG DÙNG CHUNG
+   (Giỏ hàng trống, Không tìm thấy sản phẩm...)
+========================================================= */
+
+.empty-state {
+    max-width: 520px;
+
+    margin: 40px auto 60px;
+    padding: 56px 28px;
+
+    border: 1px dashed #d5e1f0;
+    border-radius: 24px;
+
+    background: #ffffff;
+
+    text-align: center;
+
+    box-shadow: 0 10px 30px rgba(1, 23, 52, 0.04);
+}
+
+.empty-state-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 88px;
+    height: 88px;
+
+    margin-bottom: 20px;
+
+    border-radius: 28px;
+
+    background: linear-gradient(135deg, #eef5ff, #e3f2ff);
+
+    color: var(--primary);
+}
+
+.empty-state h2 {
+    margin: 0 0 10px;
+
+    color: var(--text, #172033);
+
+    font-size: 24px;
+}
+
+.empty-state p {
+    margin: 0 auto 26px;
+
+    max-width: 380px;
+
+    color: #64748b;
+
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.empty-state-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 13px 24px;
+
+    border-radius: 12px;
+
+    background: linear-gradient(135deg, var(--primary), var(--primary-accent));
+
+    color: #ffffff;
+
+    font-weight: 700;
+
+    text-decoration: none;
+
+    box-shadow: 0 10px 24px rgba(var(--primary-rgb), 0.25);
+
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.empty-state-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow: 0 14px 30px rgba(var(--primary-rgb), 0.32);
+}

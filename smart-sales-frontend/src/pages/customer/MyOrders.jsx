@@ -18,6 +18,8 @@ import {
     cancelOrder,
 } from "../../services/orderApi";
 
+import { getDisplayStatus } from "../../services/paymentApi";
+
 import "./MyOrders.css";
 
 
@@ -97,6 +99,9 @@ function formatDate(date) {
 
 function getStatusText(status) {
     switch (status) {
+        case "AWAITING_PAYMENT":
+            return "Chờ thanh toán";
+
         case "PENDING":
             return "Chờ xác nhận";
 
@@ -119,6 +124,7 @@ function getStatusText(status) {
 
 function getStatusIcon(status) {
     switch (status) {
+        case "AWAITING_PAYMENT":
         case "PENDING":
             return <Clock3 size={16} />;
 
@@ -145,6 +151,9 @@ function getStatusIcon(status) {
 
 function getStatusDescription(status) {
     switch (status) {
+        case "AWAITING_PAYMENT":
+            return "Đơn hàng chưa được thanh toán. Vào chi tiết đơn để thanh toán trước khi hết hạn, nếu không đơn sẽ tự hủy.";
+
         case "PENDING":
             return "Đơn hàng đang chờ cửa hàng xác nhận.";
 
@@ -306,6 +315,10 @@ function OrderCard({
     const canCancel =
         order.status === "PENDING";
 
+    // "Chờ thanh toán" với đơn online chưa trả tiền
+    const displayStatus =
+        getDisplayStatus(order);
+
     return (
         <article className="order-card">
             {/* ==========================================
@@ -332,11 +345,11 @@ function OrderCard({
     order.status || ""
 ).toLowerCase()}`}
                 >
-                    {getStatusIcon(order.status)}
+                    {getStatusIcon(displayStatus)}
 
                     <span>
                         {getStatusText(
-                            order.status
+                            displayStatus
                         )}
                     </span>
                 </div>
@@ -379,20 +392,20 @@ function OrderCard({
             >
                 <div className="status-message-icon">
                     {getStatusIcon(
-                        order.status
+                        displayStatus
                     )}
                 </div>
 
                 <div>
                     <strong>
                         {getStatusText(
-                            order.status
+                            displayStatus
                         )}
                     </strong>
 
                     <p>
                         {getStatusDescription(
-                            order.status
+                            displayStatus
                         )}
                     </p>
                 </div>

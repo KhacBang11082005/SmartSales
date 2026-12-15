@@ -595,11 +595,26 @@ function Cart() {
 
             {cartItems.length === 0 ? (
 
-                <div className="empty-cart">
+                <div className="empty-cart empty-state">
+
+                    <div className="empty-state-icon">
+                        <ShoppingCart size={40} />
+                    </div>
+
+                    <h2>Giỏ hàng của bạn đang trống</h2>
 
                     <p>
                         Chưa có sản phẩm nào trong giỏ hàng.
+                        Khám phá các sản phẩm công nghệ và
+                        thêm món bạn thích vào giỏ nhé!
                     </p>
+
+                    <Link
+                        to="/products"
+                        className="empty-state-button"
+                    >
+                        Mua sắm ngay
+                    </Link>
 
                 </div>
 

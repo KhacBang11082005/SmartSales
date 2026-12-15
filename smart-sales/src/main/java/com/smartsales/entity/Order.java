@@ -85,6 +85,25 @@ public class Order {
 
 
     // =====================================================
+    // THANH TOÁN
+    //
+    // Đơn hàng cũ (trước khi có thanh toán online) có thể
+    // không có payment -> xem như COD.
+    // =====================================================
+
+    @OneToOne(mappedBy = "order")
+    private Payment payment;
+
+    public Payment getPayment() {
+        return payment;
+    }
+
+    public void setPayment(Payment payment) {
+        this.payment = payment;
+    }
+
+
+    // =====================================================
     // STATUS
     // =====================================================
 

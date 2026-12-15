@@ -743,18 +743,30 @@ function ProductDetail() {
     if (error || !product) {
 
         return (
-            <div className="product-not-found">
+            <div className="product-not-found empty-state">
+
+                <div className="empty-state-icon">
+                    <span style={{ fontSize: 40 }}>🔍</span>
+                </div>
 
                 <h2>
                     {error ||
                         "Không tìm thấy sản phẩm"}
                 </h2>
 
-                <Link to="/products">
+                <p>
+                    Sản phẩm có thể đã ngừng kinh doanh hoặc
+                    đường dẫn không còn đúng.
+                </p>
+
+                <Link
+                    to="/products"
+                    className="empty-state-button"
+                >
 
                     <ArrowLeft size={18} />
 
-                    Quay lại sản phẩm
+                    Xem sản phẩm khác
 
                 </Link>
 
