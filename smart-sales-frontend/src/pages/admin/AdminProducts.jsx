@@ -44,6 +44,14 @@ import {
 
 import ProductExcelImport from "../../components/admin/ProductExcelImport";
 
+import {
+    PRICE_PRESETS,
+    parsePrice,
+    formatPriceInput,
+    isInPriceRange,
+    findActivePreset
+} from "../../utils/priceFilter";
+
 import "./AdminProducts.css";
 
 
@@ -135,6 +143,13 @@ function AdminProducts({ employeeMode = false }) {
 
     const [categoryFilter, setCategoryFilter] =
         useState("ALL");
+
+    // Lọc theo giá: chuỗi đã định dạng "1.000.000"
+    const [minPriceInput, setMinPriceInput] =
+        useState("");
+
+    const [maxPriceInput, setMaxPriceInput] =
+        useState("");
 
     const [showModal, setShowModal] =
         useState(false);
@@ -266,6 +281,19 @@ function AdminProducts({ employeeMode = false }) {
         const keyword =
             search.trim().toLowerCase();
 
+        let minPrice = parsePrice(minPriceInput);
+
+        let maxPrice = parsePrice(maxPriceInput);
+
+        // Nhập ngược (Từ > Đến) thì tự đổi chỗ.
+        if (
+            minPrice !== null &&
+            maxPrice !== null &&
+            minPrice > maxPrice
+        ) {
+            [minPrice, maxPrice] = [maxPrice, minPrice];
+        }
+
 
         return products.filter(product => {
 
@@ -286,9 +314,18 @@ function AdminProducts({ employeeMode = false }) {
                 ) === String(categoryFilter);
 
 
+            const matchesPrice =
+                isInPriceRange(
+                    product.price,
+                    minPrice,
+                    maxPrice
+                );
+
+
             return (
                 matchesSearch &&
-                matchesCategory
+                matchesCategory &&
+                matchesPrice
             );
 
         });
@@ -296,8 +333,30 @@ function AdminProducts({ employeeMode = false }) {
     }, [
         products,
         search,
-        categoryFilter
+        categoryFilter,
+        minPriceInput,
+        maxPriceInput
     ]);
+
+
+    // Khoảng giá chọn nhanh đang khớp với ô Từ / Đến
+    const activePricePreset = findActivePreset(
+        parsePrice(minPriceInput),
+        parsePrice(maxPriceInput)
+    );
+
+    const handlePricePresetChange = (value) => {
+
+        const preset = PRICE_PRESETS[Number(value)];
+
+        setMinPriceInput(
+            preset ? formatPriceInput(preset.min) : ""
+        );
+
+        setMaxPriceInput(
+            preset ? formatPriceInput(preset.max) : ""
+        );
+    };
 
 
     /* =====================================================
@@ -2256,6 +2315,105 @@ function AdminProducts({ employeeMode = false }) {
                     )}
 
                 </select>
+
+
+                {/* Lọc theo giá */}
+
+                <select
+                    value={
+                        activePricePreset >= 0
+                            ? String(activePricePreset)
+                            : minPriceInput || maxPriceInput
+                                ? "CUSTOM"
+                                : ""
+                    }
+                    onChange={event =>
+                        handlePricePresetChange(
+                            event.target.value
+                        )
+                    }
+                    className="admin-filter-select admin-price-select"
+                    aria-label="Khoảng giá"
+                >
+
+                    <option value="">
+                        Mọi mức giá
+                    </option>
+
+                    {PRICE_PRESETS.map((preset, index) => (
+
+                        <option
+                            key={preset.label}
+                            value={index}
+                        >
+                            {preset.label}
+                        </option>
+
+                    ))}
+
+                    {activePricePreset < 0 &&
+                        (minPriceInput || maxPriceInput) && (
+
+                        <option value="CUSTOM" disabled>
+                            Tùy chỉnh
+                        </option>
+
+                    )}
+
+                </select>
+
+
+                <div className="admin-price-range">
+
+                    <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Giá từ"
+                        aria-label="Giá từ"
+                        value={minPriceInput}
+                        onChange={event =>
+                            setMinPriceInput(
+                                formatPriceInput(
+                                    event.target.value
+                                )
+                            )
+                        }
+                    />
+
+                    <span aria-hidden="true">–</span>
+
+                    <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Giá đến"
+                        aria-label="Giá đến"
+                        value={maxPriceInput}
+                        onChange={event =>
+                            setMaxPriceInput(
+                                formatPriceInput(
+                                    event.target.value
+                                )
+                            )
+                        }
+                    />
+
+                    {(minPriceInput || maxPriceInput) && (
+
+                        <button
+                            type="button"
+                            className="admin-price-clear"
+                            onClick={() =>
+                                handlePricePresetChange("")
+                            }
+                            aria-label="Xóa lọc giá"
+                            title="Xóa lọc giá"
+                        >
+                            <X size={16} />
+                        </button>
+
+                    )}
+
+                </div>
 
             </div>
 

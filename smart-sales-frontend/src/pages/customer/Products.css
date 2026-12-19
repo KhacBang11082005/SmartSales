@@ -186,6 +186,139 @@
 
 
 /* =========================
+   LỌC THEO GIÁ
+   ========================= */
+
+.products-price-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+
+    margin: -12px 0 26px;
+    padding: 12px 14px;
+
+    border-radius: 16px;
+
+    background: #ffffff;
+    border: 1px solid #e4ebf5;
+}
+
+.price-filter-label {
+    color: #64748b;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.price-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.price-chip {
+    padding: 7px 14px;
+
+    border: 1px solid #e1e8f2;
+    border-radius: 50px;
+
+    background: #f6f9fe;
+
+    color: #3b4a63;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.price-chip:hover {
+    border-color: #b9d4ff;
+
+    color: var(--primary);
+}
+
+.price-chip.active {
+    border-color: var(--primary);
+
+    background: rgba(var(--primary-rgb), 0.08);
+
+    color: var(--primary);
+}
+
+.price-range-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-left: auto;
+
+    color: #94a3b8;
+}
+
+.price-range-inputs input {
+    width: 120px;
+    padding: 8px 12px;
+
+    border: 1px solid #e1e8f2;
+    border-radius: 10px;
+
+    background: #ffffff;
+
+    color: var(--text, #172033);
+
+    font: inherit;
+    font-size: 14px;
+}
+
+.price-range-inputs input:focus {
+    outline: 2px solid rgba(var(--primary-rgb), 0.35);
+    outline-offset: 1px;
+}
+
+.price-apply {
+    padding: 8px 16px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: linear-gradient(135deg, var(--primary), var(--primary-accent));
+
+    color: #ffffff;
+
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+.price-clear {
+    padding: 8px 4px;
+
+    border: none;
+
+    background: none;
+
+    color: #ef4444;
+
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.price-clear:hover {
+    text-decoration: underline;
+}
+
+
+/* =========================
    TRỐNG
    ========================= */
 
@@ -262,6 +395,17 @@
 
     .products-sort {
         justify-content: space-between;
+    }
+
+    .price-range-inputs {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .price-range-inputs input {
+        flex: 1;
+        min-width: 0;
+        width: auto;
     }
 }
 

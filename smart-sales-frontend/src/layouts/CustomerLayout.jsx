@@ -2,7 +2,8 @@ import {
     Outlet,
     Link,
     useNavigate,
-    useLocation
+    useLocation,
+    useSearchParams
 } from "react-router-dom";
 
 import { useEffect, useRef, useState } from "react";
@@ -53,6 +54,54 @@ function CustomerLayout() {
     useScrollReveal(mainRef, location.pathname);
 
     const [categories, setCategories] = useState([]);
+
+
+    // ==========================================
+    // TÌM KIẾM SẢN PHẨM THEO TÊN
+    // ==========================================
+    //
+    // Enter → /products?q=<từ khóa>
+    // Đang ở trang /products thì giữ các bộ lọc
+    // khác (danh mục, giá, sắp xếp).
+    //
+    // ==========================================
+
+    const [searchParams] = useSearchParams();
+
+    const isProductsPage = location.pathname === "/products";
+
+    const urlKeyword = isProductsPage ? searchParams.get("q") || "" : "";
+
+    const [searchText, setSearchText] = useState(urlKeyword);
+
+    // URL đổi (Back, Xóa bộ lọc...) → cập nhật lại ô tìm kiếm
+    const [syncedKeyword, setSyncedKeyword] = useState(urlKeyword);
+
+    if (syncedKeyword !== urlKeyword) {
+        setSyncedKeyword(urlKeyword);
+        setSearchText(urlKeyword);
+    }
+
+    const handleSearchSubmit = (event) => {
+
+        event.preventDefault();
+
+        const keyword = searchText.trim();
+
+        const next = isProductsPage
+            ? new URLSearchParams(searchParams)
+            : new URLSearchParams();
+
+        if (keyword) {
+            next.set("q", keyword);
+        } else {
+            next.delete("q");
+        }
+
+        const query = next.toString();
+
+        navigate(query ? `/products?${query}` : "/products");
+    };
 
 
     // ==========================================
@@ -239,16 +288,25 @@ function CustomerLayout() {
                     SEARCH
                 ================================== */}
 
-                <div className="header-search">
+                <form
+                    className="header-search"
+                    role="search"
+                    onSubmit={handleSearchSubmit}
+                >
 
                     <Search size={19} />
 
                     <input
-                        type="text"
+                        type="search"
                         placeholder="Tìm kiếm sản phẩm..."
+                        aria-label="Tìm kiếm sản phẩm"
+                        value={searchText}
+                        onChange={(event) =>
+                            setSearchText(event.target.value)
+                        }
                     />
 
-                </div>
+                </form>
 
 
                 {/* ==================================

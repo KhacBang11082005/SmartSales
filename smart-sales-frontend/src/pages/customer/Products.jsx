@@ -3,6 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getProducts } from "../../services/productApi";
 import { getTopSellingProducts } from "../../services/statisticsApi";
+import {
+    PRICE_PRESETS,
+    parsePrice,
+    formatPriceInput,
+    isInPriceRange,
+    normalizeText,
+    findActivePreset
+} from "../../utils/priceFilter";
 
 import "./Products.css";
 
@@ -64,6 +72,35 @@ function Products() {
     // Ví dụ:
     // /products?sort=top-selling
     const sortType = searchParams.get("sort");
+
+    // Ví dụ:
+    // /products?q=iphone&minPrice=5000000&maxPrice=20000000
+    const keyword = (searchParams.get("q") || "").trim();
+
+    const minPrice = parsePrice(searchParams.get("minPrice"));
+
+    const maxPrice = parsePrice(searchParams.get("maxPrice"));
+
+    const hasPriceFilter = minPrice !== null || maxPrice !== null;
+
+    const activePreset = findActivePreset(minPrice, maxPrice);
+
+
+    // Giá trị đang gõ trong ô Từ / Đến (chỉ áp dụng khi bấm Lọc)
+    const [minInput, setMinInput] = useState(formatPriceInput(minPrice));
+
+    const [maxInput, setMaxInput] = useState(formatPriceInput(maxPrice));
+
+    // URL đổi (bấm chip, Xóa bộ lọc, Back...) → cập nhật lại ô nhập
+    const priceKey = `${minPrice}-${maxPrice}`;
+
+    const [syncedPriceKey, setSyncedPriceKey] = useState(priceKey);
+
+    if (syncedPriceKey !== priceKey) {
+        setSyncedPriceKey(priceKey);
+        setMinInput(formatPriceInput(minPrice));
+        setMaxInput(formatPriceInput(maxPrice));
+    }
 
 
     /* =====================================================
@@ -191,7 +228,7 @@ function Products() {
             behavior: "smooth"
         });
 
-    }, [categoryName, sortType]);
+    }, [categoryName, sortType, keyword]);
 
 
     /* =====================================================
@@ -295,6 +332,36 @@ function Products() {
 
 
         /* =================================================
+           TÌM THEO TÊN / MÔ TẢ / DANH MỤC (không phân biệt dấu)
+        ================================================= */
+
+        if (keyword) {
+
+            const normalizedKeyword = normalizeText(keyword);
+
+            result = result.filter((product) =>
+                normalizeText(product.name).includes(normalizedKeyword) ||
+                normalizeText(product.description).includes(normalizedKeyword) ||
+                normalizeText(product.category?.name).includes(normalizedKeyword)
+            );
+
+        }
+
+
+        /* =================================================
+           LỌC THEO KHOẢNG GIÁ
+        ================================================= */
+
+        if (hasPriceFilter) {
+
+            result = result.filter((product) =>
+                isInPriceRange(product.price, minPrice, maxPrice)
+            );
+
+        }
+
+
+        /* =================================================
            NẾU LÀ SẢN PHẨM BÁN CHẠY
         ================================================= */
 
@@ -378,7 +445,11 @@ function Products() {
         products,
         categoryName,
         sortType,
-        topSellingProducts
+        topSellingProducts,
+        keyword,
+        minPrice,
+        maxPrice,
+        hasPriceFilter
     ]);
 
 
@@ -417,6 +488,49 @@ function Products() {
 
         setSearchParams(next);
     };
+
+
+    // Đặt khoảng giá lên URL (null = bỏ cận đó).
+    const applyPriceRange = (min, max) => {
+
+        const next = new URLSearchParams(searchParams);
+
+        // Người dùng nhập ngược (Từ > Đến) thì tự đổi chỗ.
+        if (min !== null && max !== null && min > max) {
+            [min, max] = [max, min];
+        }
+
+        if (min !== null) next.set("minPrice", String(min));
+        else next.delete("minPrice");
+
+        if (max !== null) next.set("maxPrice", String(max));
+        else next.delete("maxPrice");
+
+        setSearchParams(next);
+    };
+
+
+    const handlePriceSubmit = (event) => {
+
+        event.preventDefault();
+
+        applyPriceRange(parsePrice(minInput), parsePrice(maxInput));
+    };
+
+
+    const clearSearchFilters = () => {
+
+        const next = new URLSearchParams(searchParams);
+
+        next.delete("q");
+        next.delete("minPrice");
+        next.delete("maxPrice");
+
+        setSearchParams(next);
+    };
+
+
+    const isFiltering = Boolean(keyword) || hasPriceFilter;
 
 
     /* =====================================================
@@ -482,7 +596,9 @@ function Products() {
 
                     <h1>
 
-                        {sortType === "top-selling"
+                        {keyword
+                            ? `Kết quả cho "${keyword}"`
+                            : sortType === "top-selling"
                             ? "Sản phẩm bán chạy nhất"
                             : categoryName
                                 ? categoryName
@@ -498,7 +614,9 @@ function Products() {
 
                     <p>
 
-                        {sortType === "top-selling"
+                        {keyword
+                            ? "Sản phẩm có tên, mô tả hoặc danh mục khớp với từ khóa"
+                            : sortType === "top-selling"
                             ? "Các sản phẩm được mua nhiều nhất tại Smart Sales"
                             : categoryName
                                 ? `Các sản phẩm thuộc danh mục ${categoryName}`
@@ -588,6 +706,95 @@ function Products() {
 
 
             {/* =================================================
+                LỌC THEO GIÁ
+            ================================================= */}
+
+            <form
+                className="products-price-filter"
+                onSubmit={handlePriceSubmit}
+                aria-label="Lọc theo giá"
+            >
+
+                <span className="price-filter-label">Khoảng giá</span>
+
+                <div
+                    className="price-presets"
+                    role="group"
+                    aria-label="Chọn nhanh khoảng giá"
+                >
+
+                    {PRICE_PRESETS.map((preset, index) => (
+
+                        <button
+                            type="button"
+                            key={preset.label}
+                            className={
+                                activePreset === index
+                                    ? "price-chip active"
+                                    : "price-chip"
+                            }
+                            aria-pressed={activePreset === index}
+                            onClick={() =>
+                                activePreset === index
+                                    ? applyPriceRange(null, null)
+                                    : applyPriceRange(preset.min, preset.max)
+                            }
+                        >
+                            {preset.label}
+                        </button>
+
+                    ))}
+
+                </div>
+
+                <div className="price-range-inputs">
+
+                    <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Từ (₫)"
+                        aria-label="Giá từ"
+                        value={minInput}
+                        onChange={(event) =>
+                            setMinInput(formatPriceInput(event.target.value))
+                        }
+                    />
+
+                    <span aria-hidden="true">–</span>
+
+                    <input
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="Đến (₫)"
+                        aria-label="Giá đến"
+                        value={maxInput}
+                        onChange={(event) =>
+                            setMaxInput(formatPriceInput(event.target.value))
+                        }
+                    />
+
+                    <button type="submit" className="price-apply">
+                        Lọc
+                    </button>
+
+                </div>
+
+                {isFiltering && (
+
+                    <button
+                        type="button"
+                        className="price-clear"
+                        onClick={clearSearchFilters}
+                    >
+                        Xóa bộ lọc
+                    </button>
+
+                )}
+
+            </form>
+
+
+            {/* =================================================
                 KHÔNG CÓ SẢN PHẨM
             ================================================= */}
 
@@ -611,7 +818,9 @@ function Products() {
 
                     <p>
 
-                        {sortType === "top-selling"
+                        {isFiltering
+                            ? "Không tìm thấy sản phẩm phù hợp. Hãy thử từ khóa hoặc khoảng giá khác."
+                            : sortType === "top-selling"
                             ? "Hiện chưa có sản phẩm nào có đơn hàng hoàn tất."
                             : categoryName
                                 ? "Hiện chưa có sản phẩm nào trong danh mục này."
