@@ -770,3 +770,237 @@
         grid-row: 2;
     }
 }
+
+
+/* =========================================================
+   DỰ BÁO + GỢI Ý NHẬP HÀNG
+========================================================= */
+
+.dash-section-head h2 .fc-title-icon {
+    color: var(--primary);
+    vertical-align: -2px;
+    margin-right: 6px;
+}
+
+.fc-method {
+    color: var(--dash-ink-2);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.fc-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.fc-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 40px 20px;
+    color: var(--dash-ink-2);
+    font-size: 13px;
+}
+
+.fc-headline {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.fc-range-text {
+    color: var(--dash-ink-2);
+    font-size: 13px;
+}
+
+.fc-range-text strong {
+    color: var(--dash-ink);
+}
+
+.fc-notice {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f5f8fc;
+    color: var(--dash-ink-2);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.fc-notice strong {
+    color: var(--dash-ink);
+}
+
+/* ----- biểu đồ tháng ----- */
+
+.fc-chart {
+    margin-top: auto;
+}
+
+.fc-bars {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fc-slot {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.fc-plot {
+    position: relative;
+    width: 100%;
+    height: 170px;
+    padding-top: 18px;
+    border-bottom: 1px solid #cbd5e1;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.fc-bar {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    max-width: 38px;
+    border-radius: 5px 5px 0 0;
+    background: var(--dash-bar);
+    overflow: hidden;
+}
+
+/* Tháng này: phần đã bán đậm, phần ước tính còn lại nhạt */
+.fc-slot.current .fc-bar {
+    background: rgba(var(--primary-rgb), 0.22);
+}
+
+.fc-bar-done {
+    width: 100%;
+    background: var(--dash-bar);
+}
+
+/* Tháng tới: viền nét đứt */
+.fc-slot.forecast .fc-bar {
+    background: rgba(var(--primary-rgb), 0.08);
+    border: 2px dashed var(--dash-bar);
+    border-bottom: 0;
+    box-sizing: border-box;
+}
+
+.fc-range {
+    position: absolute;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--dash-ink-2);
+    opacity: 0.55;
+}
+
+.fc-range::before,
+.fc-range::after {
+    content: "";
+    position: absolute;
+    left: -5px;
+    width: 12px;
+    height: 2px;
+    background: inherit;
+}
+
+.fc-range::before { top: 0; }
+.fc-range::after { bottom: 0; }
+
+.fc-value {
+    position: absolute;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: var(--dash-ink-2);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fc-slot.forecast .fc-value {
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.fc-month {
+    color: var(--dash-ink-2);
+    font-size: 11px;
+}
+
+.fc-slot.current .fc-month,
+.fc-slot.forecast .fc-month {
+    color: var(--dash-ink);
+    font-weight: 700;
+}
+
+.fc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 14px;
+    color: var(--dash-ink-2);
+    font-size: 12px;
+}
+
+.fc-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.fc-key {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--dash-bar);
+}
+
+.fc-key.current {
+    background: linear-gradient(to top, var(--dash-bar) 50%, rgba(var(--primary-rgb), 0.22) 50%);
+}
+
+.fc-key.forecast {
+    background: rgba(var(--primary-rgb), 0.08);
+    border: 2px dashed var(--dash-bar);
+    box-sizing: border-box;
+}
+
+/* ----- bảng nhập hàng ----- */
+
+.fc-restock .dash-chip {
+    font-weight: 600;
+}
+
+.fc-suggest {
+    color: var(--primary);
+    font-size: 15px;
+}
+
+@media (max-width: 520px) {
+
+    .fc-bars {
+        gap: 4px;
+    }
+
+    .fc-value {
+        font-size: 10px;
+    }
+
+    .fc-restock th:nth-child(2),
+    .fc-restock td:nth-child(2) {
+        display: none;
+    }
+}

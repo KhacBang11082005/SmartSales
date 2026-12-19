@@ -1,6 +1,7 @@
 package com.smartsales.controller;
 
 import com.smartsales.dto.DashboardOverview;
+import com.smartsales.dto.SalesForecast;
 import com.smartsales.dto.DashboardStatistics;
 import com.smartsales.dto.TopProductStatistics;
 import com.smartsales.service.StatisticsService;
@@ -32,6 +33,12 @@ public class StatisticsController {
     @GetMapping("/overview")
     public DashboardOverview getDashboardOverview() {
         return statisticsService.getDashboardOverview();
+    }
+
+    // Dự báo doanh thu tháng tới + gợi ý nhập hàng
+    @GetMapping("/forecast")
+    public SalesForecast getSalesForecast() {
+        return statisticsService.getSalesForecast();
     }
 
     @GetMapping("/top-products")

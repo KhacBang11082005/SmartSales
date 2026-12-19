@@ -23,3 +23,15 @@ export const getDashboardOverview = async () => {
 
     return response.data;
 };
+
+// =========================================================
+// DỰ BÁO DOANH THU THÁNG TỚI + GỢI Ý NHẬP HÀNG
+// =========================================================
+
+export const getSalesForecast = async () => {
+
+    const response =
+        await api.get("/statistics/forecast");
+
+    return response.data;
+};

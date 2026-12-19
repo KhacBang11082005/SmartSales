@@ -25,37 +25,21 @@ import {
     getTopSellingProducts
 } from "../../services/statisticsApi";
 
+import DashboardForecast from "./DashboardForecast";
+
+import {
+    formatCompact,
+    formatNumber,
+    formatPrice,
+    percentChange
+} from "./dashboardFormat";
+
 import "./AdminDashboard.css";
 
 
 /* =========================================================
    FORMAT
 ========================================================= */
-
-const numberFormat = new Intl.NumberFormat("vi-VN");
-
-function formatPrice(value) {
-    return numberFormat.format(Number(value) || 0) + " ₫";
-}
-
-function formatNumber(value) {
-    return numberFormat.format(Number(value) || 0);
-}
-
-// 12.500.000 → "12,5 tr" (dùng cho trục biểu đồ)
-function formatCompact(value) {
-
-    const n = Number(value) || 0;
-
-    const fmt = (x) =>
-        new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(x);
-
-    if (n >= 1e9) return fmt(n / 1e9) + " tỷ";
-    if (n >= 1e6) return fmt(n / 1e6) + " tr";
-    if (n >= 1e3) return fmt(n / 1e3) + " k";
-
-    return fmt(n);
-}
 
 function formatDay(isoDate) {
     const [, m, d] = isoDate.split("-");
@@ -73,18 +57,6 @@ function formatDateTime(value) {
         month: "2-digit"
     });
 }
-
-// % thay đổi so với kỳ trước; null nếu kỳ trước = 0
-function percentChange(current, previous) {
-
-    const cur = Number(current) || 0;
-    const prev = Number(previous) || 0;
-
-    if (prev === 0) return null;
-
-    return ((cur - prev) / prev) * 100;
-}
-
 
 const ORDER_STATUSES = [
     { key: "pendingOrders", status: "PENDING", label: "Chờ xác nhận" },
@@ -580,6 +552,11 @@ function AdminDashboard({
                 </div>
 
             </div>
+
+
+            {/* ================= DỰ BÁO + GỢI Ý NHẬP HÀNG ================= */}
+
+            <DashboardForecast basePath={basePath} />
 
 
             {/* ================= TỒN KHO ================= */}

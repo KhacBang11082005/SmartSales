@@ -159,4 +159,53 @@ public interface StatisticsRepository extends Repository<Order, Long> {
             ORDER BY p.quantity ASC, p.name ASC
             """)
     List<Product> findLowStockProducts(@Param("threshold") int threshold);
+
+    // =====================================================
+    // DỰ BÁO
+    // =====================================================
+
+    // Ngày đặt của đơn hoàn thành đầu tiên (bắt đầu lịch sử doanh thu)
+    @Query("""
+            SELECT MIN(o.orderDate)
+            FROM Order o
+            WHERE o.status = com.smartsales.entity.Order.Status.COMPLETED
+            """)
+    LocalDateTime findFirstCompletedOrderDate();
+
+    // Ngày đặt của đơn (chưa hủy) đầu tiên (bắt đầu lịch sử bán hàng)
+    @Query("""
+            SELECT MIN(o.orderDate)
+            FROM Order o
+            WHERE o.status <> com.smartsales.entity.Order.Status.CANCELLED
+            """)
+    LocalDateTime findFirstActiveOrderDate();
+
+    // Số lượng bán theo sản phẩm (đơn chưa hủy):
+    // [productId, bán từ :recentFrom, bán từ :from]
+    @Query("""
+            SELECT od.product.id,
+                   COALESCE(SUM(CASE WHEN o.orderDate >= :recentFrom
+                                     THEN od.quantity ELSE 0 END), 0),
+                   COALESCE(SUM(od.quantity), 0)
+            FROM OrderDetail od
+            JOIN od.order o
+            WHERE o.status <> com.smartsales.entity.Order.Status.CANCELLED
+              AND o.orderDate >= :from
+            GROUP BY od.product.id
+            """)
+    List<Object[]> sumQuantitySoldByProductSince(
+            @Param("recentFrom") LocalDateTime recentFrom,
+            @Param("from") LocalDateTime from
+    );
+
+    // Sản phẩm đang bán theo danh sách id (kèm danh mục)
+    @Query("""
+            SELECT p
+            FROM Product p
+            LEFT JOIN FETCH p.category
+            WHERE p.id IN :ids
+              AND (p.status IS NULL
+                   OR p.status <> com.smartsales.entity.Product.Status.INACTIVE)
+            """)
+    List<Product> findActiveProductsByIds(@Param("ids") List<Long> ids);
 }
