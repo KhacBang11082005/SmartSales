@@ -11,3 +11,15 @@ export const getTopSellingProducts = async () => {
 
     return response.data;
 };
+
+// =========================================================
+// TỔNG QUAN DASHBOARD ADMIN (doanh thu, tồn kho, đơn mới...)
+// =========================================================
+
+export const getDashboardOverview = async () => {
+
+    const response =
+        await api.get("/statistics/overview");
+
+    return response.data;
+};

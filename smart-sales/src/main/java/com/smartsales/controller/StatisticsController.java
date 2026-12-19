@@ -1,5 +1,6 @@
 package com.smartsales.controller;
 
+import com.smartsales.dto.DashboardOverview;
 import com.smartsales.dto.DashboardStatistics;
 import com.smartsales.dto.TopProductStatistics;
 import com.smartsales.service.StatisticsService;
@@ -25,6 +26,12 @@ public class StatisticsController {
     public DashboardStatistics getDashboardStatistics() {
 
         return statisticsService.getDashboardStatistics();
+    }
+
+    // Tổng quan cho Dashboard admin (doanh thu, tồn kho, đơn mới...)
+    @GetMapping("/overview")
+    public DashboardOverview getDashboardOverview() {
+        return statisticsService.getDashboardOverview();
     }
 
     @GetMapping("/top-products")
