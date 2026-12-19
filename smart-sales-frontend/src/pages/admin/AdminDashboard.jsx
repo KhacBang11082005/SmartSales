@@ -378,7 +378,11 @@ function MeterList({ rows, max, compact = false }) {
    DASHBOARD
 ========================================================= */
 
-function AdminDashboard() {
+function AdminDashboard({
+    basePath = "/admin",
+    title = "Tổng quan hệ thống",
+    subtitle = "Theo dõi hoạt động kinh doanh của Smart Sales."
+}) {
 
     const [overview, setOverview] = useState(null);
 
@@ -481,8 +485,8 @@ function AdminDashboard() {
 
             <div className="dash-header">
                 <div>
-                    <h1>Tổng quan hệ thống</h1>
-                    <p>Theo dõi hoạt động kinh doanh của Smart Sales.</p>
+                    <h1>{title}</h1>
+                    <p>{subtitle}</p>
                 </div>
                 <span className="dash-date">{today}</span>
             </div>
@@ -524,7 +528,7 @@ function AdminDashboard() {
                     tone="amber"
                     label="Đơn cần xử lý"
                     value={formatNumber(ordersToHandle)}
-                    to="/admin/orders"
+                    to={`${basePath}/orders`}
                 >
                     <span className="dash-kpi-note">
                         <strong>{formatNumber(o.pendingOrders)}</strong> chờ xác nhận ·{" "}
@@ -537,7 +541,7 @@ function AdminDashboard() {
                     tone="teal"
                     label="Khách hàng"
                     value={formatNumber(o.totalCustomers)}
-                    to="/admin/customers"
+                    to={`${basePath}/customers`}
                 >
                     <span className="dash-kpi-note">
                         <strong>+{formatNumber(o.newCustomersThisMonth)}</strong> khách mới tháng này
@@ -584,7 +588,7 @@ function AdminDashboard() {
 
                 <div className="dash-section-head">
                     <h2 id="dash-stock-title">Tồn kho</h2>
-                    <Link to="/admin/products" className="dash-text-btn">
+                    <Link to={`${basePath}/products`} className="dash-text-btn">
                         Quản lý sản phẩm →
                     </Link>
                 </div>
@@ -757,7 +761,7 @@ function AdminDashboard() {
                             <h2>Đơn hàng gần đây</h2>
                             <p>{o.recentOrders.length} đơn mới nhất</p>
                         </div>
-                        <Link to="/admin/orders" className="dash-text-btn">
+                        <Link to={`${basePath}/orders`} className="dash-text-btn">
                             Xem tất cả →
                         </Link>
                     </div>
